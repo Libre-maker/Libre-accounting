@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibreFS</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjIwIDk1IDQyMCAzNjUiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iTGlicmUgc2NhbGVzIG1hcmsiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJwYW4iIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNDNhMDQ3Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlN2QzMiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWI1ZTIwIiBzdHJva2Utd2lkdGg9IjEzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPHBhdGggZD0iTTE2OCA0NDAgaDEyNCIgLz4KICAgIDxwYXRoIGQ9Ik0xOTAgNDQwIHE0MCAtMTYgNDAgLTU0IiAvPgogICAgPHBhdGggZD0iTTI3MCA0NDAgcS00MCAtMTYgLTQwIC01NCIgLz4KICAgIDxsaW5lIHgxPSIyMzAiIHkxPSI0MDAiIHgyPSIyMzAiIHkyPSIxMTgiLz4KICAgIDxsaW5lIHgxPSI3MCIgeTE9IjE4MCIgeDI9IjM5MCIgeTI9IjE4MCIvPgogICAgPHBhdGggZD0iTTcwIDE4MCBMNDggMjYyIE03MCAxODAgTDkyIDI2MiIvPgogICAgPHBhdGggZD0iTTM5MCAxODAgTDM2OCAyNjIgTTM5MCAxODAgTDQxMiAyNjIiLz4KICA8L2c+CiAgPGNpcmNsZSBjeD0iMjMwIiBjeT0iMTEyIiByPSIxMSIgZmlsbD0iIzFiNWUyMCIvPgogIDxjaXJjbGUgY3g9IjIzMCIgY3k9IjE4MCIgcj0iMTUiIGZpbGw9IiMxYjVlMjAiLz4KICA8Y2lyY2xlIGN4PSIyMzAiIGN5PSIxODAiIHI9IjYiIGZpbGw9IiNlZWY1ZWYiLz4KICA8Y2lyY2xlIGN4PSI3MCIgY3k9IjE4MCIgcj0iOCIgZmlsbD0iIzFiNWUyMCIvPgogIDxjaXJjbGUgY3g9IjM5MCIgY3k9IjE4MCIgcj0iOCIgZmlsbD0iIzFiNWUyMCIvPgogIDxlbGxpcHNlIGN4PSI3MCIgY3k9IjI5NiIgcng9IjY2IiByeT0iMzIiIGZpbGw9InVybCgjcGFuKSIvPgogIDxlbGxpcHNlIGN4PSI3MCIgY3k9IjI3OCIgcng9IjY2IiByeT0iMTUiIGZpbGw9IiM0Y2FmNTAiLz4KICA8dGV4dCB4PSI3MCIgeT0iMjkxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM2IiBmb250LXdlaWdodD0iODAwIiBmaWxsPSIjZmZmIiBsZXR0ZXItc3BhY2luZz0iMSI+V1A8L3RleHQ+CiAgPGVsbGlwc2UgY3g9IjM5MCIgY3k9IjI5NiIgcng9IjY2IiByeT0iMzIiIGZpbGw9InVybCgjcGFuKSIvPgogIDxlbGxpcHNlIGN4PSIzOTAiIGN5PSIyNzgiIHJ4PSI2NiIgcnk9IjE1IiBmaWxsPSIjNGNhZjUwIi8+CiAgPHRleHQgeD0iMzkwIiB5PSIyOTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZpbGw9IiNmZmYiIGxldHRlci1zcGFjaW5nPSIxIj5GUzwvdGV4dD4KPC9zdmc+">
+<script id="client-data" type="application/json"></script>
+<style>
+  :root{
+    --bg:#f4f5f7; --panel:#fff; --ink:#1b222c; --muted:#6b7682; --line:#dfe3e8; --line2:#eef1f4;
+    --accent:#1f6f54; --accent-ink:#fff; --accent-soft:#e7f2ed; --warn:#9a3412; --warn-bg:#fdecdd;
+    --shadow:0 1px 2px rgba(20,30,40,.06),0 2px 8px rgba(20,30,40,.06);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#11161c; --panel:#1a2129; --ink:#e7ecf1; --muted:#9aa6b2; --line:#2a333d; --line2:#222a33;
+      --accent:#3fae84; --accent-ink:#06130e; --accent-soft:#17251f; --warn:#f0b183; --warn-bg:#36241a;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 2px 10px rgba(0,0,0,.3);}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+  button{font:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:var(--ink)}
+  .app{max-width:1180px;margin:0 auto;padding:18px 20px 80px}
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .brand{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+  .brandrow{display:flex;align-items:center;gap:11px}
+  .brandmark{height:46px;width:auto;flex:none}
+  .brand .mark{font-weight:750;font-size:19px;letter-spacing:-.02em}
+  .brand .mark span{color:var(--accent)}
+  .brand .sub{color:var(--muted);font-size:12px}
+  .entitybar{display:flex;gap:10px;flex:1;min-width:240px;flex-wrap:wrap}
+  .entitybar input{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .entitybar input.ent{flex:1;min-width:150px;font-weight:600;font-size:24px}
+  .toolbar{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-basis:100%}
+  .trow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:var(--ink);box-shadow:var(--shadow)}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--muted)}
+  .btn.ghost:hover{color:var(--ink);background:var(--line2)}
+  .btn.sm{padding:4px 9px;font-size:12.5px}
+  .btn.danger{color:var(--warn)}
+  nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:6px 0 16px;flex-wrap:wrap}
+  nav.tabs button{background:none;border:none;padding:10px 14px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+  nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
+  nav.tabs button:hover{color:var(--ink)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+  .panel h2{font-size:15px;margin-bottom:3px}
+  .panel .hint{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .fld input,.fld select{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+  textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--ink);line-height:1.5}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  th{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;font-weight:650}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  td input,td select{background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 6px;width:100%}
+  td input:hover,td select:hover{border-color:var(--line)}
+  td input:focus,td select:focus{border-color:var(--accent);outline:none;background:var(--panel)}
+  td input.num{text-align:right;font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);text-align:center;padding:26px;font-style:italic}
+  .muted{color:var(--muted)}
+  .foot{color:var(--muted);font-size:11.5px;text-align:center;margin-top:20px;line-height:1.6}
+
+  /* statement document look */
+  .doc{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}
+  .sheetwrap{display:flex;justify-content:center}
+  .sheet{background:#fff;color:#000;width:7.5in;max-width:100%;padding:0.6in 0.75in;margin:0 auto 18px;box-shadow:0 1px 4px rgba(0,0,0,.18);position:relative}
+  .sheet .snum{position:absolute;top:0.45in;right:0.75in;font-size:12px}
+  .sheet .ttl{text-align:center;margin-bottom:10px}
+  .sheet .ttl .co{font-weight:700;font-size:15px}
+  .sheet .ttl .l{font-weight:700;font-size:12.5px}
+  .sheet .ttl .s{font-size:11.5px}
+  .st{width:100%;border-collapse:collapse;font-size:12.5px;color:#000}
+  .st td{border:none;padding:1px 0;vertical-align:bottom}
+  .st td.c1{width:58%}
+  .st td.cn{width:21%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+  .st td.dol{width:16px;text-align:left;padding:0}
+  .st td.gap{width:24px}
+  .st.stmt{table-layout:fixed}
+  .st.stmt td.c1{width:60%}
+  .st.stmt td.cn{width:16%}
+  .st.stmt td.gap{width:12px}
+  .st tr.yh td{font-weight:700;border-bottom:1.5px solid #000;padding-bottom:1px;text-align:right}
+  .st tr.yh td.c1{border-bottom:none}
+  .st tr.yh td.gap{border-bottom:none}
+  .st .ind1{padding-left:22px}
+  .st .ind2{padding-left:40px}
+  .st .b{font-weight:700}
+  .st .ctr{text-align:center;font-weight:700;font-size:13px}
+  .st .rt-single{border-top:1px solid #000}
+  .st .rt-double{border-top:1px solid #000;box-shadow:inset 0 3px 0 -2px #000}
+  .st .u-single{border-bottom:1px solid #000}
+  .st .u-double{border-bottom:1px solid #000;box-shadow:inset 0 -3px 0 -2px #000}
+  .st .u-double{border-bottom:3px double #000}
+  .st tr.sp td{height:9px}
+  .reportbox{white-space:pre-wrap;font-size:12.5px;line-height:1.7;color:#000}
+  .reportfirm{margin-top:40px;font-weight:700}
+  /* letterhead (optional header/footer images) */
+  .sheet.lh{display:flex;flex-direction:column;min-height:9.5in !important}
+  .sheet.lh .sheet-body{flex:1 0 auto}
+  .sheet .lh-top{display:block;width:100%;height:auto;margin:0 0 18px}
+  .sheet .lh-bot{display:block;width:100%;height:auto;margin:18px 0 0}
+  .sheet.lh .snum{position:static;text-align:right;margin:0 0 4px}
+  @media print{
+    /* zero page margin removes the browser's auto header/footer (date, file name, URL, page numbers); pages supply their own margins via padding */
+    @page{margin:0}
+    html,body{margin:0}
+    body{background:#fff}
+    .noprint{display:none !important}
+    .app{max-width:none;padding:0}
+    .panel{border:none;box-shadow:none;padding:0;margin:0}
+    .sheet{box-shadow:none;width:auto;max-width:none;padding:0.6in 0.7in;margin:0}
+    .sheet + .sheet{break-before:page;page-break-before:always}
+    .sheet.lh{min-height:10in !important}
+  }
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650}
+  .pill.ok{background:var(--accent-soft);color:var(--accent)}
+  .pill.bad{background:var(--warn-bg);color:var(--warn)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:var(--accent);color:var(--accent-ink);padding:11px 18px;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.22);font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:200;max-width:84vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top noprint">
+    <div class="brandrow"><svg class="brandmark" xmlns="http://www.w3.org/2000/svg" viewBox="20 95 420 365" role="img" aria-label="Libre scales mark"><defs><linearGradient id="pan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43a047"/><stop offset="1" stop-color="#2e7d32"/></linearGradient></defs><g fill="none" stroke="#1b5e20" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M168 440 h124" /><path d="M190 440 q40 -16 40 -54" /><path d="M270 440 q-40 -16 -40 -54" /><line x1="230" y1="400" x2="230" y2="118"/><line x1="70" y1="180" x2="390" y2="180"/><path d="M70 180 L48 262 M70 180 L92 262"/><path d="M390 180 L368 262 M390 180 L412 262"/></g><circle cx="230" cy="112" r="11" fill="#1b5e20"/><circle cx="230" cy="180" r="15" fill="#1b5e20"/><circle cx="230" cy="180" r="6" fill="#eef5ef"/><circle cx="70" cy="180" r="8" fill="#1b5e20"/><circle cx="390" cy="180" r="8" fill="#1b5e20"/><ellipse cx="70" cy="296" rx="66" ry="32" fill="url(#pan)"/><ellipse cx="70" cy="278" rx="66" ry="15" fill="#4caf50"/><text x="70" y="291" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="36" font-weight="800" fill="#fff" letter-spacing="1">WP</text><ellipse cx="390" cy="296" rx="66" ry="32" fill="url(#pan)"/><ellipse cx="390" cy="278" rx="66" ry="15" fill="#4caf50"/><text x="390" y="291" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="36" font-weight="800" fill="#fff" letter-spacing="1">FS</text></svg><div class="brand"><div class="mark">Libre<span>FS</span></div><div class="sub">financial statements &middot; compilation format</div><div class="sub" style="flex-basis:100%;font-size:10.5px;opacity:.7">A joint project between Claude and Joseph</div></div></div>
+    <div class="entitybar">
+      <input class="ent" id="entity" placeholder="Entity name">
+      <input id="yearend" placeholder="Year-end (YYYY-MM-DD)" style="max-width:170px">
+    </div>
+    <div class="toolbar">
+      <div class="trow" style="align-self:flex-start;justify-content:flex-start">
+        <button class="btn sm primary" id="btnImport">Import from LibreWP</button>
+        <button class="btn sm" id="btnLoad">Load FS file</button>
+        <button class="btn sm" id="btnPrint">Print / PDF</button>
+        <button class="btn sm" id="btnSample">Sample</button>
+        <button class="btn sm danger" id="btnClear">Clear</button>
+      </div>
+      <div class="trow" style="align-self:flex-start;justify-content:flex-start">
+        <button class="btn sm" id="btnSaveDir">Set save folder</button>
+        <button class="btn sm" id="btnSaveClient">Save FS file</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs noprint" id="tabs">
+    <button data-tab="preview" class="active">Preview</button>
+    <button data-tab="income">Edit: Statement 1 (Income &amp; RE)</button>
+    <button data-tab="balance">Edit: Statement 2 (Balance Sheet)</button>
+    <button data-tab="reclass">Reclassify</button>
+    <button data-tab="report">Cover &amp; Report</button>
+  </nav>
+
+  <section id="view"></section>
+
+  <div class="foot noprint">LibreFS is an independent tool. Import your trial balance from LibreWP, then edit the statements. Your data stays in this browser; use Save FS file to keep a copy.</div>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+(function(){
+"use strict";
+var LS_DEFAULT="litefs_v1";
+function readEmbed(){ try{ var el=document.getElementById("client-data"); if(!el) return null; var t=(el.textContent||"").trim(); if(!t) return null; var o=JSON.parse(t); return (o&&o.statements)?o:null; }catch(e){ return null; } }
+var EMBED=readEmbed();
+var CURKEY=(EMBED&&EMBED.fileId)?("litefs_file_"+EMBED.fileId):LS_DEFAULT;
+function loadKey(k){ try{ var s=JSON.parse(localStorage.getItem(k)); if(s&&s.statements) return s; }catch(e){} return null; }
+var state=loadKey(CURKEY)||EMBED||blank();
+
+function blank(){ return {entity:"",yearEnd:"",firm:"",firmTitle:"Public Accountant",place:"",comparatives:true,reportText:defaultReport(),statements:{income:[],balance:[]},roundAdj:{cur:0,pri:0,targetCap:""},headerImg:"",footerImg:"",showLetterhead:true,tab:"preview"}; }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function persist(){ try{ localStorage.setItem(CURKEY, JSON.stringify(state)); return true; }catch(e){ return false; } }
+function num(x){ var n=parseFloat(x); return isNaN(n)?0:n; }
+function round2(x){ return Math.round((x+Number.EPSILON)*100)/100; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function money(x){ x=Math.round(num(x)); var neg=x<0; var s=Math.abs(x).toLocaleString("en-US"); return neg?"("+s+")":s; }
+
+function defaultReport(){
+  return "To the management of {ENTITY}.\n\nCOMPILATION ENGAGEMENT REPORT\n\nOn the basis of information provided, we have compiled the balance sheet of {ENTITY} as at {DATE} and the statements of income and retained earnings for the year then ended.\n\nManagement is responsible for the accompanying financial information, including the accuracy and completeness of the underlying information used to compile it and the selection of the basis of accounting.\n\nWe performed this engagement in accordance with Canadian Standard on Related Services (CSRS) 4200, Compilation Engagements, which requires us to comply with relevant ethical requirements. Our responsibility is to assist management in the preparation of the financial information.\n\nWe have not performed an audit or a review engagement, nor were we required to perform procedures to verify the accuracy or completeness of the information provided by management. Accordingly, we do not express an audit opinion or a review conclusion, or provide any form of assurance on the financial information.\n\nReaders are cautioned that the financial information may not be appropriate for their purposes.";
+}
+
+/* ---------- date helpers ---------- */
+function ydate(){ var ye=(state.yearEnd||"").trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(ye)) return null; var d=new Date(ye+"T00:00:00"); return isNaN(d.getTime())?null:d; }
+function longDate(){ var d=ydate(); if(!d) return (state.yearEnd||""); var m=["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"]; return m[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear(); }
+function longDateMixed(){ var d=ydate(); if(!d) return (state.yearEnd||""); var m=["January","February","March","April","May","June","July","August","September","October","November","December"]; return m[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear(); }
+function curYear(){ var d=ydate(); return d?d.getFullYear():""; }
+function priYear(){ var d=ydate(); return d?(d.getFullYear()-1):""; }
+
+/* ---------- statement computation ---------- */
+function lineVal(row,field){ var v=num(row[field]); if(row._rtgt && !state._noPlug){ v+=num((field==="pri"?(state.roundAdj&&state.roundAdj.pri):(state.roundAdj&&state.roundAdj.cur))); } return v; }
+function roleIdx(rows,role){ for(var i=0;i<rows.length;i++){ if(rows[i].role===role) return i; } return -1; }
+function amt(rows,i,field){
+  var r=rows[i];
+  if(r.kind==="head"||r.kind==="spacer") return null;
+  if(r.kind==="line") return lineVal(r,field);
+  if(r.kind==="sub"){ var s=0; for(var j=i-1;j>=0;j--){ var p=rows[j]; if(p.kind==="head"||p.kind==="sub"||p.kind==="run"||p.kind==="net") break; if(p.kind==="line" && !p.noTotal) s+=lineVal(p,field); } return s; }
+  if(r.kind==="run"){ var s2=0; for(var j2=0;j2<i;j2++){ if(rows[j2].kind==="line" && !rows[j2].noTotal) s2+=lineVal(rows[j2],field)*(rows[j2].pole||1); } return s2; }
+  if(r.kind==="net"){ var start=0; for(var k=i-1;k>=0;k--){ if(rows[k].kind==="net"){ start=k+1; break; } } var s3=0; for(var j3=start;j3<i;j3++){ if(rows[j3].kind==="line" && !rows[j3].noTotal) s3+=lineVal(rows[j3],field)*(rows[j3].pole||1); } return s3; }
+  return null;
+}
+function markRoundTarget(){
+  if(!state.statements||!state.statements.income) return;
+  var rows=state.statements.income, cap=(state.roundAdj&&state.roundAdj.targetCap)||"", tgt=null;
+  rows.forEach(function(r){ r._rtgt=false; });
+  if(cap){ for(var i=0;i<rows.length;i++){ if(rows[i].kind==="line" && (rows[i].caption||"")===cap){ tgt=rows[i]; break; } } }
+  if(!tgt){ for(var k=0;k<rows.length;k++){ if(rows[k].kind==="line" && /bank charge/i.test(rows[k].caption||"")){ tgt=rows[k]; break; } } }
+  if(tgt) tgt._rtgt=true;
+  return tgt;
+}
+
+/* ---------- import from LibreWP ---------- */
+function groupsFor(accts,area){
+  var out=[],seen={};
+  accts.forEach(function(a){ if(a.area===area){ var g=a.group||a.name||"(Ungrouped)"; if(!seen[g]){seen[g]=1;out.push(g);} } });
+  return out;
+}
+function sumGroup(accts,area,group,field){ var t=0; accts.forEach(function(a){ if(a.area===area && (a.group||a.name||"(Ungrouped)")===group) t+=num(a[field]); }); return t; }
+function sumArea(accts,area,field){ var t=0; accts.forEach(function(a){ if(a.area===area) t+=num(a[field]); }); return t; }
+function groupsForAreas(accts,areas){ var out=[],seen={}; accts.forEach(function(a){ if(areas.indexOf(a.area)>=0){ var g=a.group||a.name||"(Ungrouped)"; if(!seen[g]){seen[g]=1;out.push(g);} } }); return out; }
+function sumGroupAreas(accts,areas,group,field){ var t=0; accts.forEach(function(a){ if(areas.indexOf(a.area)>=0 && (a.group||a.name||"(Ungrouped)")===group) t+=num(a[field]); }); return t; }
+function sumAreas(accts,areas,field){ var t=0; accts.forEach(function(a){ if(areas.indexOf(a.area)>=0) t+=num(a[field]); }); return t; }
+/* ---- presentation reclassifications (LibreFS-only; trial balance untouched) ---- */
+function _cloneAcct(a){ var b={}; for(var k in a){ if(Object.prototype.hasOwnProperty.call(a,k)) b[k]=a[k]; } return b; }
+function reclassKey(a){ return (a.number||"")+"|"+(a.name||""); }
+function reclassRuleFor(a){ var rules=state.reclass||[]; for(var i=0;i<rules.length;i++){ if(rules[i].key===reclassKey(a)) return rules[i]; } return null; }
+function reclassHit(r,v){ v=round2(v); return r.when==="always" || (r.when==="credit"&&v<0) || (r.when==="debit"&&v>0); }
+function reclassSection(a,field){ var r=reclassRuleFor(a); if(!r) return null; return reclassHit(r,num(a[field]))?r:null; }
+function presentedAccounts(accts){
+  var out=[];
+  accts.forEach(function(a){
+    var r=reclassRuleFor(a);
+    if(!r){ out.push(a); return; }
+    var curHit=reclassHit(r,num(a.ending)), priHit=reclassHit(r,num(a.prior));
+    if(!curHit && !priHit){ out.push(a); return; }
+    var cap=r.caption||a.name||"Reclassified";
+    if(curHit===priHit){ var b=_cloneAcct(a); b.area=r.section; b.group=cap; b.name=cap; out.push(b); }
+    else if(curHit){ var bc=_cloneAcct(a); bc.area=r.section; bc.group=cap; bc.name=cap; bc.prior=0; out.push(bc); var bp=_cloneAcct(a); bp.ending=0; out.push(bp); }
+    else { var bp2=_cloneAcct(a); bp2.area=r.section; bp2.group=cap; bp2.name=cap; bp2.ending=0; out.push(bp2); var bc2=_cloneAcct(a); bc2.prior=0; out.push(bc2); }
+  });
+  return out;
+}
+function areaMajorFS(ar){ if(ar==="Current assets"||ar==="Property and equipment"||ar==="Long-term assets"||ar==="Assets") return "Assets"; if(ar==="Current liabilities"||ar==="Long-term liabilities"||ar==="Liabilities") return "Liabilities"; if(ar==="Capital Stock"||ar==="Retained earnings"||ar==="Dividends"||ar==="Equity") return "Equity"; return ar||""; }
+function eqKindFS(a){ if(a.area==="Retained earnings") return "re"; if(a.area==="Dividends") return "div"; if(a.area==="Capital Stock") return "cap"; if(a.area==="Equity") return (/retain|earn/i.test((a.name||"")+" "+(a.group||""))?"re":"cap"); return ""; }
+function computeAreaTotalsFS(accts,field){ var t={}; accts.forEach(function(a){ var ar=a.area||"", mj=areaMajorFS(ar), v=num(a[field]); t[ar]=(t[ar]||0)+v; if(mj!==ar) t[mj]=(t[mj]||0)+v; }); return t; }
+function buildFromLibreWP(data){
+  var accts=data.accounts||[];
+  state.entity=data.entity||state.entity||"";
+  state.yearEnd=data.yearEnd||state.yearEnd||"";
+  if(!state.reportText) state.reportText=defaultReport();
+  var inc=[], bal=[];
+  function R(o){ o.id=uid(); return o; }
+  /* ---- income statement ---- */
+  // revenue (shown positive; ending is credit = negative signed)
+  var revG=groupsFor(accts,"Revenue");
+  if(revG.length<=1){
+    inc.push(R({kind:"line",caption:(revG.length?String(revG[0]).toUpperCase():"REVENUE"),cur:-sumArea(accts,"Revenue","ending"),pri:-sumArea(accts,"Revenue","prior"),pole:1,bold:true,bnum:false,dollar:true,rule:"under"}));
+  } else {
+    inc.push(R({kind:"head",caption:"REVENUE"}));
+    revG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:-sumGroup(accts,"Revenue",g,"ending"),pri:-sumGroup(accts,"Revenue",g,"prior"),pole:1,indent:1})); });
+    inc.push(R({kind:"sub",caption:"",rule:"single",dollar:true}));
+  }
+  // direct costs = Cost of sales
+  var cosG=groupsFor(accts,"Cost of sales");
+  if(cosG.length){
+    inc.push(R({kind:"spacer"}));
+    inc.push(R({kind:"head",caption:"DIRECT COSTS"}));
+    cosG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,"Cost of sales",g,"ending"),pri:sumGroup(accts,"Cost of sales",g,"prior"),pole:-1,indent:1})); });
+    inc.push(R({kind:"sub",caption:"",rule:"single"}));
+    inc.push(R({kind:"spacer"}));
+    inc.push(R({kind:"run",caption:"GROSS PROFIT",bold:true,bnum:false,rule:"single",under:true}));
+  }
+  // operating & admin expenses
+  var expG=groupsFor(accts,"Expenses");
+  if(expG.length){
+    inc.push(R({kind:"spacer"}));
+    inc.push(R({kind:"head",caption:"OPERATING AND ADMINISTRATIVE EXPENSES"}));
+    expG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,"Expenses",g,"ending"),pri:sumGroup(accts,"Expenses",g,"prior"),pole:-1,indent:1})); });
+    inc.push(R({kind:"sub",caption:"",rule:"single"}));
+  }
+  inc.push(R({kind:"spacer"}));
+  inc.push(R({kind:"run",caption:"INCOME BEFORE OTHER INCOME / (EXPENSES)",bold:true,bnum:false,rule:"single"}));
+  // other items + income tax
+  var otherAreas=["Other items","Income tax"];
+  var hasOther=false; otherAreas.forEach(function(ar){ if(groupsFor(accts,ar).length) hasOther=true; });
+  if(hasOther){
+    inc.push(R({kind:"spacer"}));
+    inc.push(R({kind:"head",caption:"OTHER (INCOME) / EXPENSES"}));
+    otherAreas.forEach(function(ar){ groupsFor(accts,ar).forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,ar,g,"ending"),pri:sumGroup(accts,ar,g,"prior"),pole:-1,indent:1})); }); });
+    inc.push(R({kind:"sub",caption:"",rule:"single"}));
+  }
+  inc.push(R({kind:"spacer"}));
+  inc.push(R({kind:"run",caption:"NET INCOME (LOSS) FOR THE YEAR",bold:true,role:"netIncome"}));
+  // retained earnings — beginning = equity retained-earnings accounts' ending (net income not yet closed)
+  var reBegCur=0,reBegPri=0;
+  accts.forEach(function(a){ if(eqKindFS(a)==="re"){ reBegCur+=-num(a.ending); reBegPri+=-num(a.prior); } });
+  inc.push(R({kind:"spacer"}));
+  inc.push(R({kind:"line",caption:"RETAINED EARNINGS, beginning of year",cur:reBegCur,pri:reBegPri,pole:1,bold:true,bnum:false,rule:"single",role:"reBeg"}));
+  var divCur=sumAreas(accts,["Dividends"],"ending"), divPri=sumAreas(accts,["Dividends"],"prior");
+  if(round2(divCur)!==0||round2(divPri)!==0){ inc.push(R({kind:"line",caption:"Dividends",cur:-divCur,pri:-divPri,pole:1,bnum:false,role:"dividends"})); }
+  inc.push(R({kind:"spacer"}));
+  inc.push(R({kind:"run",caption:"RETAINED EARNINGS, end of year",bold:true,dollar:true,rule:"double",under:"double",role:"reEnd"}));
+
+  /* ---- balance sheet (classified by area, with presentation reclassifications) ---- */
+  state.srcAccounts=accts;
+  bal=buildBalanceRows(accts);
+
+  state.statements={income:inc,balance:bal};
+  state.reportText=defaultReport();
+}
+function buildBalanceRows(accts){
+  var baccts=presentedAccounts(accts);
+  var bal=[]; function R(o){ o.id=uid(); return o; }
+  var CUR_A=["Current assets","Assets"], NC_A=["Property and equipment","Long-term assets"];
+  var CUR_L=["Current liabilities","Liabilities"], NC_L=["Long-term liabilities"];
+  bal.push(R({kind:"head",caption:"ASSETS",center:true}));
+  var curA=groupsForAreas(baccts,CUR_A), ncA=groupsForAreas(baccts,NC_A);
+  bal.push(R({kind:"head",caption:"CURRENT ASSETS"}));
+  curA.forEach(function(g,idx){ bal.push(R({kind:"line",caption:g,cur:sumGroupAreas(baccts,CUR_A,g,"ending"),pri:sumGroupAreas(baccts,CUR_A,g,"prior"),pole:1,indent:1,dollar:idx===0})); });
+  if(ncA.length){
+    bal.push(R({kind:"sub",caption:"Total current assets",rule:"single"}));
+    bal.push(R({kind:"spacer"}));
+    ncA.forEach(function(g){ bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:sumGroupAreas(baccts,NC_A,g,"ending"),pri:sumGroupAreas(baccts,NC_A,g,"prior"),pole:1,indent:0,bold:true,bnum:false})); });
+  }
+  bal.push(R({kind:"net",caption:"TOTAL ASSETS",bold:true,dollar:true,rule:"double",under:"double",role:"totalAssets"}));
+  bal.push(R({kind:"spacer"}));
+  bal.push(R({kind:"head",caption:"LIABILITIES",center:true}));
+  var curL=groupsForAreas(baccts,CUR_L), ncL=groupsForAreas(baccts,NC_L);
+  bal.push(R({kind:"head",caption:"CURRENT LIABILITIES"}));
+  curL.forEach(function(g,idx){ bal.push(R({kind:"line",caption:g,cur:-sumGroupAreas(baccts,CUR_L,g,"ending"),pri:-sumGroupAreas(baccts,CUR_L,g,"prior"),pole:1,indent:1,dollar:idx===0})); });
+  if(ncL.length){
+    bal.push(R({kind:"sub",caption:"Total current liabilities",rule:"single"}));
+    bal.push(R({kind:"spacer"}));
+    ncL.forEach(function(g){ bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:-sumGroupAreas(baccts,NC_L,g,"ending"),pri:-sumGroupAreas(baccts,NC_L,g,"prior"),pole:1,indent:0,bold:true,bnum:false})); });
+    // long-term debt present → carry a Total liabilities subtotal (current + long-term) above equity
+    var _tlCur=-sumAreas(baccts,CUR_L.concat(NC_L),"ending"), _tlPri=-sumAreas(baccts,CUR_L.concat(NC_L),"prior");
+    bal.push(R({kind:"line",caption:"TOTAL LIABILITIES",cur:_tlCur,pri:_tlPri,pole:1,bold:true,rule:"single",noTotal:true}));
+  } else {
+    bal.push(R({kind:"sub",caption:"",rule:"single"}));
+  }
+  bal.push(R({kind:"spacer"}));
+  bal.push(R({kind:"head",caption:"SHAREHOLDER'S EQUITY",center:true}));
+  var netIncome=-(sumArea(accts,"Revenue","ending")+sumArea(accts,"Cost of sales","ending")+sumArea(accts,"Expenses","ending")+sumArea(accts,"Income tax","ending")+sumArea(accts,"Other items","ending"));
+  var netIncomePri=-(sumArea(accts,"Revenue","prior")+sumArea(accts,"Cost of sales","prior")+sumArea(accts,"Expenses","prior")+sumArea(accts,"Income tax","prior")+sumArea(accts,"Other items","prior"));
+  // capital stock groups (in trial-balance order)
+  var capAccts=accts.filter(function(a){return eqKindFS(a)==="cap";}), capG=[], capSeen={};
+  capAccts.forEach(function(a){ var g=a.group||a.name||"(Ungrouped)"; if(!capSeen[g]){capSeen[g]=1;capG.push(g);} });
+  capG.forEach(function(g){ var cur=0,pri=0; capAccts.forEach(function(a){ if((a.group||a.name||"(Ungrouped)")===g){ cur+=-num(a.ending); pri+=-num(a.prior); } }); bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:cur,pri:pri,pole:1,indent:0,bold:true,bnum:false})); });
+  // retained earnings — one line; net income hard-linked by area, dividends (contra-equity) folded in
+  var reAccts=accts.filter(function(a){return eqKindFS(a)==="re"||eqKindFS(a)==="div";}), reCur=netIncome, rePri=netIncomePri;
+  reAccts.forEach(function(a){ reCur+=-num(a.ending); rePri+=-num(a.prior); });
+  bal.push(R({kind:"line",caption:"RETAINED EARNINGS (DEFICIT)",cur:reCur,pri:rePri,pole:1,indent:0,bold:true,bnum:false}));
+  bal.push(R({kind:"sub",caption:"",rule:"single"}));
+  bal.push(R({kind:"net",caption:"TOTAL LIABILITIES AND EQUITY",bold:true,dollar:true,rule:"double",under:"double",role:"totalLE"}));
+  state.src={
+    areaTotals: { ending:computeAreaTotalsFS(baccts,"ending"), prior:computeAreaTotalsFS(baccts,"prior") },
+    netIncome: { ending:round2(netIncome), prior:round2(netIncomePri) }
+  };
+  return bal;
+}
+function rebuildBalance(){ if(state.srcAccounts) state.statements.balance=buildBalanceRows(state.srcAccounts); }
+
+/* ---------- rendering ---------- */
+var view=document.getElementById("view");
+function render(){
+  if(!state.roundAdj) state.roundAdj={cur:0,pri:0,targetCap:""};
+  markRoundTarget();
+  (function(){ var e=(state.entity||"").trim(), yr=(/^\d{4}-\d{2}-\d{2}$/.test(state.yearEnd||"")?(state.yearEnd||"").slice(0,4):""); document.title = e ? (e+(yr?" "+yr:"")+" — LibreFS") : "LibreFS"; })();
+  document.getElementById("entity").value=state.entity||"";
+  var ye=document.getElementById("yearend"); if(ye) ye.value=state.yearEnd||"";
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){ b.classList.toggle("active", b.dataset.tab===state.tab); });
+  if(state.tab==="income") renderEdit("income");
+  else if(state.tab==="balance") renderEdit("balance");
+  else if(state.tab==="reclass") renderReclass();
+  else if(state.tab==="report") renderReport();
+  else renderPreview();
+  persist();
+}
+
+function hasData(){ return (state.statements && (state.statements.income.length||state.statements.balance.length)); }
+
+/* ----- preview ----- */
+function titleBlock(line2,line3){
+  var h='<div class="ttl"><div class="co">'+esc((state.entity||"ENTITY").toUpperCase())+'</div>';
+  h+='<div class="l">'+esc(line2)+'</div>';
+  if(line3) h+='<div class="l">'+esc(line3)+'</div>';
+  h+='<div class="l">'+esc(longDate())+'</div>';
+  h+='<div class="s">(with '+esc(priYear())+' figures for comparison)</div>';
+  h+='<div class="s">(Unaudited - See Compilation Engagement)</div></div>';
+  return h;
+}
+function renderStmtSheet(kind,snum,title,line3){
+  var rows=state.statements[kind]||[];
+  var comp=state.comparatives;
+  var h='<div class="sheet"><div class="snum">STATEMENT '+snum+'</div>';
+  h+='<div class="ttl"><div class="co">'+esc((state.entity||"ENTITY").toUpperCase())+'</div><div class="l">'+esc(title)+'</div><div class="l">'+esc(line3)+'</div>';
+  if(comp) h+='<div class="s">(with '+esc(priYear())+' figures for comparison)</div>';
+  h+='<div class="s">(Unaudited - See Compilation Engagement)</div></div>';
+  h+='<table class="st stmt">';
+  // year header
+  h+='<tr class="yh"><td class="c1"></td><td class="dol"></td><td class="cn">'+esc(curYear())+'</td>'+(comp?'<td class="gap"></td><td class="dol"></td><td class="cn">'+esc(priYear())+'</td>':'')+'</tr>';
+  rows.forEach(function(r,i){
+    if(r.kind==="spacer"){ h+='<tr class="sp"><td class="c1"></td><td class="dol"></td><td class="cn"></td>'+(comp?'<td class="gap"></td><td class="dol"></td><td class="cn"></td>':'')+'</tr>'; return; }
+    if(r.kind==="head"){ h+='<tr><td class="c1 '+(r.center?"ctr":"b")+'"'+(comp?' colspan="6"':' colspan="3"')+'>'+esc(r.caption||"")+'</td></tr>'; return; }
+    var cv=amt(rows,i,"cur"), pv=amt(rows,i,"pri");
+    var capcls="c1"+(r.indent?(" ind"+r.indent):"")+(r.bold?" b":"");
+    var uv=(r.under===true?"single":(r.under||"")); if(!uv&&r.rule==="under")uv="single";
+    var ub=(uv==="double"?" u-double":(uv==="single"?" u-single":""));
+    var ncls="cn"+(r.rule==="single"?" rt-single":"")+(r.rule==="double"?" rt-double":"")+ub+((r.bold && r.bnum!==false)?" b":"");
+    var dol=r.dollar?'$':'';
+    var rtd=(r.rule==="single"?"rt-single":(r.rule==="double"?"rt-double":""))+ub;
+    h+='<tr><td class="'+capcls+'">'+esc(r.caption||"")+'</td>';
+    h+='<td class="dol '+rtd+'">'+dol+'</td><td class="'+ncls+'">'+(cv==null?"":money(cv))+'</td>';
+    if(comp) h+='<td class="gap"></td><td class="dol '+rtd+'">'+dol+'</td><td class="'+ncls+'">'+(pv==null?"":money(pv))+'</td>';
+    h+='</tr>';
+  });
+  h+='</table></div>';
+  return h;
+}
+function reportFilled(){
+  var t=state.reportText||defaultReport();
+  return t.replace(/\{ENTITY\}/g, state.entity||"the entity").replace(/\{DATE\}/g, longDateMixed());
+}
+function reRollCheck(){
+  var rows=(state.statements&&state.statements.income)||[];
+  if(!rows.length||!state.comparatives) return null;
+  var bi=roleIdx(rows,"reBeg"), ei=roleIdx(rows,"reEnd");
+  if(bi<0||ei<0){ for(var i=0;i<rows.length;i++){ var c=(rows[i].caption||"").toLowerCase(); if(bi<0 && /retained earnings/.test(c)&&/beginning/.test(c)) bi=i; if(ei<0 && /retained earnings/.test(c)&&/end of year/.test(c)) ei=i; } }
+  if(bi<0||ei<0) return null;
+  state._noPlug=true; var beginCur=amt(rows,bi,"cur"), endPri=amt(rows,ei,"pri"); state._noPlug=false;
+  var diff=Math.round((beginCur-endPri)*100)/100;
+  return {beginCur:beginCur,endPri:endPri,diff:diff,ok:Math.abs(diff)<0.005};
+}
+function reconcileCheck(){
+  if(!state.src||!state.src.areaTotals||!state.src.areaTotals.ending) return null;
+  var rows=(state.statements&&state.statements.balance)||[], inc=(state.statements&&state.statements.income)||[];
+  if(!rows.length) return null;
+  function byRole(arr,role,rx,fld){ var i=roleIdx(arr,role); if(i<0){ for(var k=0;k<arr.length;k++){ if(rx.test(arr[k].caption||"")){ i=k; break; } } } return i<0?null:amt(arr,i,fld); }
+  var e=state.src.areaTotals.ending||{};
+  var niE=round2((state.src.netIncome&&state.src.netIncome.ending)||0);
+  var srcTA=round2(e.Assets||0);
+  var srcLE=round2((-(e.Liabilities||0))+(-(e.Equity||0))+niE);
+  var issues=[];
+  function chk(label,st,src){ if(st==null) return; var d=round2(st-src); if(Math.abs(d)>=0.005) issues.push(label+" — statement "+money(st)+" vs LibreWP "+money(src)+" (off by "+money(d)+")"); }
+  state._noPlug=true;
+  var stTA=byRole(rows,"totalAssets",/TOTAL ASSETS/i,"cur"), stLE=byRole(rows,"totalLE",/TOTAL LIABILITIES AND EQUITY/i,"cur"), stNI=byRole(inc,"netIncome",/NET INCOME \(LOSS\) FOR THE YEAR/i,"cur");
+  state._noPlug=false;
+  chk("Total assets",stTA,srcTA);
+  chk("Total liabilities & equity",stLE,srcLE);
+  chk("Net income",stNI,niE);
+  return {ok:issues.length===0,issues:issues};
+}
+function renderPreview(){
+  if(!hasData()){ view.innerHTML='<div class="panel"><div class="empty">No statements yet. Click <b>Import from LibreWP</b> to bring in a trial balance, or <b>Sample</b> to see an example.</div></div>'; return; }
+  var h='<div class="noprint" style="margin-bottom:12px"><button class="btn sm" onclick="window.print()">Print / PDF</button> <span class="muted" style="font-size:12px">Preview of the full package — edit the statements on the other tabs.</span></div>';
+  var rr=reRollCheck();
+  if(rr){
+    if(rr.ok) h+='<div class="noprint" style="margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#e7f6ec;border:1px solid #9fd4b0;font-size:12.5px;color:#1a7a3f">✓ Retained earnings rolls forward: current-year beginning ('+money(rr.beginCur)+') equals prior-year ending ('+money(rr.endPri)+').</div>';
+    else h+='<div class="noprint" style="margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#fdecec;border:1px solid #e0a3a3;font-size:12.5px;color:#a32020">⚠ Retained earnings does not roll forward: current-year beginning ('+money(rr.beginCur)+') does not equal prior-year ending ('+money(rr.endPri)+') — off by '+money(rr.diff)+'. Check the prior-year retained earnings and net income.</div>';
+  }
+  var rc=reconcileCheck();
+  if(rc){
+    if(rc.ok) h+='<div class="noprint" style="margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#e7f6ec;border:1px solid #9fd4b0;font-size:12.5px;color:#1a7a3f">✓ Statement totals reconcile to LibreWP (total assets, total liabilities &amp; equity, and net income all match the trial balance).</div>';
+    else h+='<div class="noprint" style="margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#fdecec;border:1px solid #e0a3a3;font-size:12.5px;color:#a32020"><b>⚠ Statement totals don’t match LibreWP</b> — a line may be missing or mis-entered:<ul style="margin:4px 0 0 18px;padding:0">'+rc.issues.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul></div>';
+  }
+  h+='<div class="doc">';
+  // cover
+  h+='<div class="sheet" style="min-height:4in"><div style="text-align:center;margin-top:2.6in"><div style="font-weight:700;font-size:15px">'+esc((state.entity||"ENTITY").toUpperCase())+'</div><div style="font-weight:700;font-size:12.5px">COMPILED FINANCIAL INFORMATION</div><div style="font-weight:700;font-size:12.5px">'+esc(longDate())+'</div></div></div>';
+  // contents
+  h+='<div class="sheet">'+titleBlock("COMPILED FINANCIAL INFORMATION","")+'<div style="height:30px"></div><div class="b" style="font-size:12.5px;margin-bottom:14px">CONTENTS</div>';
+  h+='<table class="st" style="font-size:12.5px"><tr><td style="padding:6px 0">Compilation Engagement</td><td style="text-align:right"></td></tr>';
+  h+='<tr><td style="padding:6px 0">Statement of Income and Retained Earnings</td><td style="text-align:right">STATEMENT 1</td></tr>';
+  h+='<tr><td style="padding:6px 0">Balance Sheet</td><td style="text-align:right">STATEMENT 2</td></tr></table></div>';
+  // report
+  h+='<div class="sheet rpt"><div class="reportbox">'+esc(reportFilled())+'</div><div class="reportfirm">'+esc(state.firm||"[Firm name]")+'</div><div style="font-size:11.5px">'+esc(state.firmTitle||"Public Accountant")+'</div>'+((state.place)?'<div style="font-size:11.5px;margin-top:4px">'+esc(state.place)+'</div>':'')+'</div>';
+  // statements
+  h+=renderStmtSheet("income","1","STATEMENT OF INCOME AND RETAINED EARNINGS","FOR THE YEAR ENDED "+longDate());
+  h+=renderStmtSheet("balance","2","BALANCE SHEET","AS AT "+longDate());
+  h+='</div>';
+  view.innerHTML=h;
+  applyLetterhead();
+}
+function applyLetterhead(){
+  var on=(state.showLetterhead!==false) && (state.headerImg||state.footerImg);
+  if(!on) return;
+  var sheets=view.querySelectorAll('.doc > .sheet.rpt');
+  Array.prototype.forEach.call(sheets,function(sh){
+    sh.classList.add('lh');
+    var body=document.createElement('div'); body.className='sheet-body';
+    while(sh.firstChild){ body.appendChild(sh.firstChild); }
+    if(state.headerImg){ var ht=document.createElement('img'); ht.className='lh-top'; ht.src=state.headerImg; ht.alt=''; sh.appendChild(ht); }
+    sh.appendChild(body);
+    if(state.footerImg){ var hb=document.createElement('img'); hb.className='lh-bot'; hb.src=state.footerImg; hb.alt=''; sh.appendChild(hb); }
+  });
+}
+
+/* ----- edit a statement ----- */
+var KINDS=[["line","Line"],["head","Heading"],["sub","Subtotal (section)"],["run","Running total"],["net","Balance total"],["spacer","Spacer"]];
+function renderEdit(kind){
+  var rows=state.statements[kind]||(state.statements[kind]=[]);
+  var title=kind==="income"?"Statement 1 — Income &amp; Retained Earnings":"Statement 2 — Balance Sheet";
+  var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>'+title+'</h2><div class="noprint"><button class="btn sm" id="addRow">+ Add row</button></div></div>';
+  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Toggle bold, $, and the underline rule per row. Negatives show in parentheses.</div>';
+  if(kind==="income"){
+    var tgt=markRoundTarget(), rcap=(state.roundAdj&&state.roundAdj.targetCap)||"";
+    var lineRows=rows.filter(function(r){return r.kind==="line" && (r.caption||"").trim();});
+    var optHtml='<option value="">Auto — bank charges'+(tgt&&!rcap?(" ("+esc(tgt.caption)+")"):"")+'</option>'+lineRows.map(function(r){return '<option value="'+esc(r.caption)+'"'+(r.caption===rcap?" selected":"")+'>'+esc(r.caption)+'</option>';}).join('');
+    h+='<div class="noprint" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,#f7f8fa)">';
+    h+='<div style="font-weight:600;font-size:12.5px;margin-bottom:6px">Rounding adjustment</div>';
+    h+='<div class="muted" style="font-size:11.5px;margin-bottom:8px">Statements are shown in whole dollars, so rounded lines can foot a dollar or two off a rounded total. Enter a small amount here (e.g. 1 or −1) and it is added to the line below to make the statement foot. '+(tgt?"":"<b>No “bank charges” line found</b> — pick a line to apply it to.")+'</div>';
+    h+='<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">';
+    h+='<div class="fld"><label>Apply to line</label><select id="raTarget" style="min-width:220px">'+optHtml+'</select></div>';
+    h+='<div class="fld"><label>Current year</label><input id="raCur" class="num" style="width:110px" value="'+esc(state.roundAdj&&state.roundAdj.cur?state.roundAdj.cur:"")+'" placeholder="0"></div>';
+    h+='<div class="fld"><label>Prior year</label><input id="raPri" class="num" style="width:110px" value="'+esc(state.roundAdj&&state.roundAdj.pri?state.roundAdj.pri:"")+'" placeholder="0"></div>';
+    h+='</div></div>';
+  }
+  h+='<div style="overflow:auto"><table><thead><tr><th style="width:120px">Type</th><th>Caption</th><th class="num" style="width:110px">Current</th><th class="num" style="width:110px">Prior</th><th style="width:150px">Options</th><th class="noprint" style="width:120px"></th></tr></thead><tbody id="eb"></tbody></table></div>';
+  h+='</div>';
+  view.innerHTML=h;
+  if(kind==="income"){
+    var _rt=document.getElementById("raTarget"); if(_rt)_rt.onchange=function(e){ state.roundAdj.targetCap=e.target.value; render(); };
+    var _rc=document.getElementById("raCur"); if(_rc)_rc.onchange=function(e){ state.roundAdj.cur=num(e.target.value); render(); };
+    var _rp=document.getElementById("raPri"); if(_rp)_rp.onchange=function(e){ state.roundAdj.pri=num(e.target.value); render(); };
+  }
+  var body=document.getElementById("eb");
+  rows.forEach(function(r,idx){
+    var tr=document.createElement("tr");
+    var ksel='<select class="k">'+KINDS.map(function(k){return '<option value="'+k[0]+'"'+(r.kind===k[0]?" selected":"")+'>'+k[1]+'</option>';}).join('')+'</select>';
+    var cap=(r.kind==="spacer")?'<span class="muted">&mdash;</span>':'<input class="cap" value="'+esc(r.caption||"")+'">';
+    var amtCells, opt;
+    if(r.kind==="line"){
+      amtCells='<td class="num"><input class="num cur" value="'+esc(r.cur!=null?r.cur:"")+'"></td><td class="num"><input class="num pri" value="'+esc(r.pri!=null?r.pri:"")+'"></td>';
+    } else {
+      var cv=amt(rows,idx,"cur"), pv=amt(rows,idx,"pri");
+      amtCells='<td class="num muted">'+(cv==null?"":money(cv))+'</td><td class="num muted">'+(pv==null?"":money(pv))+'</td>';
+    }
+    if(r.kind==="spacer"){ opt='<span class="muted">&mdash;</span>'; }
+    else if(r.kind==="head"){ opt='<label style="font-size:11px"><input type="checkbox" class="ctr"'+(r.center?" checked":"")+'> center</label>'; }
+    else {
+      opt='';
+      if(r.kind==="line") opt+='<label style="font-size:11px" title="pole"><select class="pole"><option value="1"'+((r.pole||1)>=0?" selected":"")+'>+</option><option value="-1"'+((r.pole||1)<0?" selected":"")+'>−</option></select></label> ';
+      opt+='<label style="font-size:11px"><input type="checkbox" class="bold"'+(r.bold?" checked":"")+'> B</label> ';
+      opt+='<label style="font-size:11px"><input type="checkbox" class="dollar"'+(r.dollar?" checked":"")+'> $</label> ';
+      if(r.kind==="line") opt+='<label style="font-size:11px"><input type="checkbox" class="ind"'+(r.indent?" checked":"")+'> indent</label> ';
+      opt+='<select class="rule" style="font-size:11px"><option value="none"'+(!r.rule||r.rule==="none"?" selected":"")+'>no rule</option><option value="single"'+(r.rule==="single"?" selected":"")+'>single</option><option value="double"'+(r.rule==="double"?" selected":"")+'>double</option><option value="under"'+(r.rule==="under"?" selected":"")+'>under</option></select>';
+      var uvv=(r.under===true?"single":(r.under||"none")); opt+=' <select class="under" style="font-size:11px" title="underline below the number"><option value="none"'+(uvv==="none"?" selected":"")+'>no under</option><option value="single"'+(uvv==="single"?" selected":"")+'>under</option><option value="double"'+(uvv==="double"?" selected":"")+'>under ×2</option></select>';
+    }
+    tr.innerHTML='<td>'+ksel+'</td><td>'+cap+'</td>'+amtCells+'<td>'+opt+'</td>'+
+      '<td class="noprint" style="white-space:nowrap"><button class="btn ghost sm" data-up>&uarr;</button><button class="btn ghost sm" data-dn>&darr;</button><button class="btn ghost sm" data-x>&times;</button></td>';
+    tr.querySelector(".k").onchange=function(e){ r.kind=e.target.value; if(r.kind==="line"){ if(r.cur==null)r.cur=0; if(r.pri==null)r.pri=0; if(r.pole==null)r.pole=1; } render(); };
+    var cap0=tr.querySelector(".cap"); if(cap0)cap0.onchange=function(e){ r.caption=e.target.value; persist(); };
+    var cur0=tr.querySelector(".cur"); if(cur0)cur0.onchange=function(e){ r.cur=num(e.target.value); render(); };
+    var pri0=tr.querySelector(".pri"); if(pri0)pri0.onchange=function(e){ r.pri=num(e.target.value); render(); };
+    var po=tr.querySelector(".pole"); if(po)po.onchange=function(e){ r.pole=parseInt(e.target.value,10); render(); };
+    var bd=tr.querySelector(".bold"); if(bd)bd.onchange=function(e){ r.bold=e.target.checked; render(); };
+    var dl=tr.querySelector(".dollar"); if(dl)dl.onchange=function(e){ r.dollar=e.target.checked; render(); };
+    var ind=tr.querySelector(".ind"); if(ind)ind.onchange=function(e){ r.indent=e.target.checked?1:0; render(); };
+    var ctr=tr.querySelector(".ctr"); if(ctr)ctr.onchange=function(e){ r.center=e.target.checked; render(); };
+    var ru=tr.querySelector(".rule"); if(ru)ru.onchange=function(e){ r.rule=e.target.value; render(); };
+    var un=tr.querySelector(".under"); if(un)un.onchange=function(e){ r.under=(e.target.value==="none"?false:e.target.value); render(); };
+    tr.querySelector("[data-up]").onclick=function(){ if(idx>0){ rows.splice(idx-1,0,rows.splice(idx,1)[0]); render(); } };
+    tr.querySelector("[data-dn]").onclick=function(){ if(idx<rows.length-1){ rows.splice(idx+1,0,rows.splice(idx,1)[0]); render(); } };
+    tr.querySelector("[data-x]").onclick=function(){ rows.splice(idx,1); render(); };
+    body.appendChild(tr);
+  });
+  document.getElementById("addRow").onclick=function(){ rows.push({id:uid(),kind:"line",caption:"New line",cur:0,pri:0,pole:1,indent:1}); render(); };
+}
+
+/* ----- presentation reclassifications ----- */
+function renderReclass(){
+  var h='<div class="panel"><h2>Presentation reclassifications</h2>';
+  h+='<div class="hint">Move an account to a different balance-sheet section <b>for presentation only</b> — your LibreWP trial balance is never changed. Use it when an account sits on the opposite side of its usual spot: a bank account in overdraft shown under current liabilities, or a GST/tax payable in a refund position shown under current assets. Pick the balance side that triggers the move; it flips back on its own when the balance returns to normal, and each year is judged on its own balance so the comparative stays correct.</div>';
+  if(!state.srcAccounts || !state.srcAccounts.length){ h+='<div class="empty">Import a trial balance from LibreWP first — then you can set up reclassifications here.</div></div>'; view.innerHTML=h; return; }
+  var elig=state.srcAccounts.filter(function(a){ var m=areaMajorFS(a.area); return m==="Assets"||m==="Liabilities"; });
+  var SECTIONS=["Current assets","Long-term assets","Current liabilities","Long-term liabilities"];
+  var whenLabel=function(w){ return w==="credit"?"in a credit (overdraft) balance":(w==="debit"?"in a debit balance":"always"); };
+  var rules=state.reclass||[];
+  h+='<div style="overflow:auto"><table><thead><tr><th>Account</th><th>Moves when balance is</th><th>Shown under</th><th>As</th><th>Status</th><th class="noprint" style="width:34px"></th></tr></thead><tbody>';
+  if(!rules.length){ h+='<tr><td colspan="6" class="muted" style="text-align:center;font-style:italic;padding:14px">No reclassifications yet — add one below.</td></tr>'; }
+  rules.forEach(function(r,i){
+    var acc=null; elig.forEach(function(a){ if(reclassKey(a)===r.key) acc=a; });
+    var label=acc?((acc.number?acc.number+" ":"")+acc.name):(r.label||r.key);
+    var curA=acc?!!reclassSection(acc,"ending"):false, priA=acc?!!reclassSection(acc,"prior"):false;
+    var status=!acc?'<span class="muted" style="font-size:11px">account not in current import</span>':((curA||priA)?'<span style="color:#1a7a3f;font-size:11px">active '+(curA&&priA?"both years":(curA?"current year":"prior year"))+'</span>':'<span class="muted" style="font-size:11px">not triggered</span>');
+    h+='<tr><td>'+esc(label)+'</td><td>'+esc(whenLabel(r.when))+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.caption||"")+'</td><td>'+status+'</td><td class="noprint"><button class="btn ghost sm" data-del="'+i+'">&times;</button></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div style="margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,#f7f8fa)">';
+  h+='<div style="font-weight:600;font-size:13px;margin-bottom:8px">Add a reclassification</div>';
+  h+='<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">';
+  h+='<div class="fld"><label>Account</label><select id="rcAcct" style="min-width:220px">'+elig.map(function(a){return '<option value="'+esc(reclassKey(a))+'">'+esc((a.number?a.number+" ":"")+a.name)+'</option>';}).join('')+'</select></div>';
+  h+='<div class="fld"><label>Move when balance is</label><select id="rcWhen"><option value="credit">In a credit balance (e.g. overdraft)</option><option value="debit">In a debit balance (e.g. refund)</option><option value="always">Always</option></select></div>';
+  h+='<div class="fld"><label>Show under</label><select id="rcSection">'+SECTIONS.map(function(s){return '<option>'+s+'</option>';}).join('')+'</select></div>';
+  h+='<div class="fld"><label>As (caption)</label><input id="rcCaption" placeholder="e.g. Bank overdraft"></div>';
+  h+='<button class="btn sm primary" id="rcAdd">Add</button>';
+  h+='</div></div>';
+  h+='</div>';
+  view.innerHTML=h;
+  var acctSel=document.getElementById("rcAcct"), whenSel=document.getElementById("rcWhen"), secSel=document.getElementById("rcSection"), capInp=document.getElementById("rcCaption");
+  function findAcct(key){ var a=null; elig.forEach(function(x){ if(reclassKey(x)===key)a=x; }); return a; }
+  function suggest(){ var a=findAcct(acctSel.value); if(!a) return; var m=areaMajorFS(a.area); if(m==="Assets"){ whenSel.value="credit"; secSel.value="Current liabilities"; capInp.placeholder="e.g. Bank overdraft"; } else { whenSel.value="debit"; secSel.value="Current assets"; capInp.placeholder="e.g. Sales tax receivable"; } }
+  if(acctSel){ acctSel.onchange=suggest; suggest(); }
+  var add=document.getElementById("rcAdd"); if(add)add.onclick=function(){ var key=acctSel.value; if(!key) return; var a=findAcct(key); state.reclass=state.reclass||[]; state.reclass.push({key:key, label:a?((a.number?a.number+" ":"")+a.name):key, when:whenSel.value, section:secSel.value, caption:(capInp.value||"").trim()||(a?a.name:"Reclassified")}); rebuildBalance(); render(); };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del]"),function(b){ b.onclick=function(){ state.reclass.splice(+b.getAttribute("data-del"),1); rebuildBalance(); render(); }; });
+}
+
+/* ----- cover & report ----- */
+function renderReport(){
+  var h='<div class="panel"><h2>Cover &amp; compilation report</h2><div class="hint">These appear on the cover, contents and report pages. Use {ENTITY} and {DATE} in the report text and they’ll be filled in automatically.</div>';
+  h+='<div class="row" style="margin-bottom:12px">';
+  h+='<div class="fld" style="flex:1;min-width:180px"><label>Firm name</label><input id="r_firm" style="width:100%" value="'+esc(state.firm||"")+'" placeholder="[Firm name]"></div>';
+  h+='<div class="fld" style="flex:1;min-width:140px"><label>Firm title</label><input id="r_title" style="width:100%" value="'+esc(state.firmTitle||"Public Accountant")+'"></div>';
+  h+='<div class="fld" style="flex:1;min-width:140px"><label>Place / date line</label><input id="r_place" style="width:100%" value="'+esc(state.place||"")+'" placeholder="City, Province"></div>';
+  h+='</div>';
+  h+='<div class="fld"><label>Compilation engagement report text</label><textarea id="r_text" style="min-height:260px">'+esc(state.reportText||defaultReport())+'</textarea></div>';
+  h+='<div class="row" style="margin-top:10px"><button class="btn sm" id="r_reset">Reset to standard CSRS 4200 wording</button><label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-left:12px"><input type="checkbox" id="r_comp"'+(state.comparatives?" checked":"")+'> Show prior-year comparison column</label></div>';
+  h+='</div>';
+  h+='<div class="panel" style="margin-top:14px"><h2>Letterhead (header &amp; footer)</h2><div class="hint">Add a header and/or footer image — they appear at the top and bottom of the compilation report page (the cover and statements are left plain), on screen and when you print or save to PDF. Set it once; the images are saved with your file. Wide banner images work best (e.g. an exported letterhead); PNG or JPG, under 2 MB.</div>';
+  h+='<label style="font-size:12.5px;display:flex;align-items:center;gap:6px;margin-bottom:14px"><input type="checkbox" id="lh_on"'+((state.showLetterhead!==false)?" checked":"")+'> Show the header &amp; footer on the compilation report page</label>';
+  h+='<div class="row" style="gap:20px;flex-wrap:wrap">';
+  h+='<div style="flex:1;min-width:240px"><div style="font-weight:600;font-size:12.5px;margin-bottom:6px">Header — top of page</div>'+(state.headerImg?'<img src="'+state.headerImg+'" style="width:100%;border:1px solid var(--line);border-radius:4px;display:block">':'<div class="empty" style="padding:14px;border:1px dashed var(--line);border-radius:4px">No header image</div>')+'<div style="margin-top:8px"><button class="btn sm" id="lh_hUp">'+(state.headerImg?"Replace":"Upload")+' header&hellip;</button>'+(state.headerImg?' <button class="btn sm ghost" id="lh_hRm">Remove</button>':'')+'</div></div>';
+  h+='<div style="flex:1;min-width:240px"><div style="font-weight:600;font-size:12.5px;margin-bottom:6px">Footer — bottom of page</div>'+(state.footerImg?'<img src="'+state.footerImg+'" style="width:100%;border:1px solid var(--line);border-radius:4px;display:block">':'<div class="empty" style="padding:14px;border:1px dashed var(--line);border-radius:4px">No footer image</div>')+'<div style="margin-top:8px"><button class="btn sm" id="lh_fUp">'+(state.footerImg?"Replace":"Upload")+' footer&hellip;</button>'+(state.footerImg?' <button class="btn sm ghost" id="lh_fRm">Remove</button>':'')+'</div></div>';
+  h+='</div></div>';
+  view.innerHTML=h;
+  document.getElementById("r_firm").onchange=function(e){ state.firm=e.target.value; persist(); };
+  document.getElementById("r_title").onchange=function(e){ state.firmTitle=e.target.value; persist(); };
+  document.getElementById("r_place").onchange=function(e){ state.place=e.target.value; persist(); };
+  document.getElementById("r_text").onchange=function(e){ state.reportText=e.target.value; persist(); };
+  document.getElementById("r_reset").onclick=function(){ if(confirm("Reset the report text to the standard CSRS 4200 wording?")){ state.reportText=defaultReport(); render(); } };
+  document.getElementById("r_comp").onchange=function(e){ state.comparatives=e.target.checked; persist(); };
+  var lhOn=document.getElementById("lh_on"); if(lhOn)lhOn.onchange=function(e){ state.showLetterhead=e.target.checked; persist(); };
+  var hUp=document.getElementById("lh_hUp"); if(hUp)hUp.onclick=function(){ pickLetterhead("header"); };
+  var fUp=document.getElementById("lh_fUp"); if(fUp)fUp.onclick=function(){ pickLetterhead("footer"); };
+  var hRm=document.getElementById("lh_hRm"); if(hRm)hRm.onclick=function(){ state.headerImg=""; persist(); render(); };
+  var fRm=document.getElementById("lh_fRm"); if(fRm)fRm.onclick=function(){ state.footerImg=""; persist(); render(); };
+}
+function pickLetterhead(which){
+  var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+  inp.onchange=function(){ var f=inp.files[0]; if(!f)return; if(f.size>2*1024*1024){ alert("Please use an image under 2 MB."); return; }
+    var rd=new FileReader(); rd.onload=function(){ if(which==="header") state.headerImg=String(rd.result); else state.footerImg=String(rd.result); if(state.showLetterhead===undefined) state.showLetterhead=true; if(!persist()) alert("The image is too large to save in this browser — try a smaller file."); render(); }; rd.readAsDataURL(f); };
+  inp.click();
+}
+
+/* ---------- import / files ---------- */
+function openImport(){
+  var inp=document.createElement("input"); inp.type="file"; inp.accept=".json,.html,.htm,application/json,text/html";
+  inp.onchange=function(){ var f=inp.files[0]; if(!f)return; var rd=new FileReader();
+    rd.onload=function(){
+      var text=String(rd.result), data=null, t=text.replace(/^﻿/,"").trim();
+      if(t.charAt(0)==="{"){ try{ data=JSON.parse(t); }catch(e){} }
+      if(!data){ var m=text.match(/<script[^>]*id="client-data"[^>]*>([\s\S]*?)<\/script>/); if(m){ try{ data=JSON.parse(m[1]); }catch(e){} } }
+      if(data && data.accounts){
+        // normalize a LibreWP client-file state (uses adjusted via unadj+journal+adj) OR a Generate-FS payload (has ending/prior)
+        if(!("liteFS" in data) && data.accounts.length && data.accounts[0].ending==null){
+          alert("That file doesn’t contain exported balances. In LibreWP, click “Generate financial statements” to export, then import that file here.");
+          return;
+        }
+        buildFromLibreWP(data); state.tab="preview"; render();
+        toast("Imported from LibreWP — "+(state.entity||"entity")+(state.yearEnd?", year-end "+state.yearEnd:", no year-end set"));
+      } else { alert("Couldn’t find LibreWP data in that file. Use “Generate financial statements” in LibreWP to make the import file."); }
+    };
+    rd.readAsText(f); };
+  inp.click();
+}
+function currentDocHtml(){
+  if(!state.fileId) state.fileId=uid();
+  var ds=document.getElementById("client-data");
+  if(ds) ds.textContent=JSON.stringify(state).replace(/</g,"\\u003c");
+  var vh=view.innerHTML; view.innerHTML="";
+  var html="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+  if(ds) ds.textContent="";
+  view.innerHTML=vh;
+  return html;
+}
+function toast(msg){
+  var t=document.getElementById("toast");
+  if(!t){ t=document.createElement("div"); t.id="toast"; t.className="toast noprint"; document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._tm); t._tm=setTimeout(function(){ t.classList.remove("show"); }, 3800);
+}
+var saveDir=null;
+async function setSaveFolder(){
+  if(!window.showDirectoryPicker){ alert("Choosing a save folder isn’t supported in this browser/view. It works in the downloaded file opened in Chrome or Edge; otherwise saves download normally."); return; }
+  try{ var d=await window.showDirectoryPicker({mode:"readwrite"}); saveDir=d; var b=document.getElementById("btnSaveDir"); if(b){ b.textContent="Save folder: "+d.name; b.classList.add("primary"); } }
+  catch(e){ if(e&&e.name&&e.name!=="AbortError") alert("Couldn’t set a save folder here: "+((e&&e.message)||e.name)+". Saves will download normally."); }
+}
+async function writeOut(name,blob){
+  if(!saveDir) return false;
+  try{ var fh=await saveDir.getFileHandle(name,{create:true}); var w=await fh.createWritable(); await w.write(blob); await w.close(); return true; }
+  catch(e){ return false; }
+}
+async function saveFile(name,html){
+  var blob=new Blob([html],{type:"text/html"});
+  if(await writeOut(name,blob)){ toast("Saved to “"+saveDir.name+"” — "+name); return; }
+  try{ if(window.claude&&window.claude.use){ var dl=await window.claude.use("downloads"); if(dl){ await dl.save({filename:name,data:blob}); toast("Saved — "+name); return; } } }catch(e){ alert("Couldn’t save: "+((e&&e.message)||"unavailable")); return; }
+  try{ var u=URL.createObjectURL(blob); var a=document.createElement("a"); a.href=u; a.download=name; a.click(); setTimeout(function(){URL.revokeObjectURL(u);},1000); toast("Downloaded — "+name); }catch(e2){ alert("Could not save the file here."); }
+}
+
+/* ---------- controls ---------- */
+document.getElementById("entity").addEventListener("input",function(e){ state.entity=e.target.value; persist(); var en=(state.entity||"").trim(), yr=(/^\d{4}-\d{2}-\d{2}$/.test(state.yearEnd||"")?(state.yearEnd||"").slice(0,4):""); document.title=en?(en+(yr?" "+yr:"")+" — LibreFS"):"LibreFS"; });
+document.getElementById("yearend").addEventListener("change",function(e){ state.yearEnd=e.target.value.trim(); render(); });
+document.querySelectorAll("#tabs button").forEach(function(b){ b.onclick=function(){ state.tab=b.dataset.tab; render(); }; });
+document.getElementById("btnImport").onclick=openImport;
+document.getElementById("btnSaveDir").onclick=setSaveFolder;
+document.getElementById("btnPrint").onclick=function(){ if(state.tab!=="preview"){ state.tab="preview"; render(); } setTimeout(function(){ window.print(); },60); };
+document.getElementById("btnSample").onclick=function(){ if(hasData() && !confirm("Replace current data with the sample?")) return; loadSample(); };
+document.getElementById("btnClear").onclick=function(){ if(confirm("Clear all data in this browser?")){ state=blank(); render(); } };
+document.getElementById("btnSaveClient").onclick=function(){
+  if(!hasData() && !confirm("No statements yet. Save anyway?")) return;
+  if(!state.fileId) state.fileId=uid();
+  var yr=curYear()||"";
+  var base=((state.entity||"financial-statements")+(yr?" "+yr:"")+" FS").replace(/[^a-z0-9 _-]/gi,"").replace(/\s+/g," ").trim()||"LibreFS";
+  saveFile(base+".html", currentDocHtml());
+};
+document.getElementById("btnLoad").onclick=function(){
+  var inp=document.createElement("input"); inp.type="file"; inp.accept=".html,.htm,.json,application/json,text/html";
+  inp.onchange=function(){ var f=inp.files[0]; if(!f)return; var rd=new FileReader();
+    rd.onload=function(){
+      var text=String(rd.result), data=null, t=text.replace(/^﻿/,"").trim();
+      if(t.charAt(0)==="{"){ try{ data=JSON.parse(t); }catch(e){} }
+      if(!data){ var m=text.match(/<script[^>]*id="client-data"[^>]*>([\s\S]*?)<\/script>/); if(m){ try{ data=JSON.parse(m[1]); }catch(e){} } }
+      if(data && data.statements){ state=data; if(!state.tab)state.tab="preview"; if(state.fileId) CURKEY="litefs_file_"+state.fileId; persist(); render(); }
+      else if(data && data.accounts){ if(confirm("That looks like a LibreWP export. Import it as new statements?")){ buildFromLibreWP(data); state.tab="preview"; render(); } }
+      else alert("Couldn’t read that as a LibreFS file.");
+    };
+    rd.readAsText(f); };
+  inp.click();
+};
+
+function loadSample(){
+  state=blank();
+  state.entity="Sample Trading Ltd";
+  state.yearEnd="2026-12-31";
+  state.firm="[Firm name] Inc.";
+  // Matches the LibreWP "Sample Trading Ltd" sample — the same fictional company, carried through to the statements.
+  var accts=[
+    {number:"1000",name:"Cash at bank",group:"Cash & equivalents",area:"Current assets",ending:52600,prior:22000},
+    {number:"1100",name:"Accounts receivable",group:"Trade receivables",area:"Current assets",ending:82900,prior:80000},
+    {number:"1200",name:"Inventory",group:"Inventory",area:"Current assets",ending:67000,prior:55000},
+    {number:"1500",name:"Equipment",group:"Property & equipment",area:"Property and equipment",ending:120000,prior:110000},
+    {number:"1510",name:"Accumulated depreciation",group:"Property & equipment",area:"Property and equipment",ending:-46000,prior:-22000},
+    {number:"2000",name:"Accounts payable",group:"Trade payables",area:"Current liabilities",ending:-47100,prior:-38000},
+    {number:"2100",name:"Accrued liabilities",group:"Accruals",area:"Current liabilities",ending:-9000,prior:-7000},
+    {number:"2500",name:"Bank loan",group:"Long-term debt",area:"Long-term liabilities",ending:-67000,prior:-80000},
+    {number:"3000",name:"Share capital",group:"Share capital",area:"Capital Stock",ending:-50000,prior:-50000},
+    {number:"3100",name:"Retained earnings",group:"Retained earnings",area:"Retained earnings",ending:-70000,prior:-48500},
+    {number:"4000",name:"Sales revenue",group:"Revenue",area:"Revenue",ending:-423800,prior:-360000},
+    {number:"5000",name:"Cost of sales",group:"Cost of sales",area:"Cost of sales",ending:238000,prior:210000},
+    {number:"6000",name:"Salaries & wages",group:"Operating expenses",area:"Expenses",ending:104000,prior:88000},
+    {number:"6100",name:"Rent",group:"Operating expenses",area:"Expenses",ending:28000,prior:22000},
+    {number:"6200",name:"Depreciation expense",group:"Operating expenses",area:"Expenses",ending:12000,prior:11000},
+    {number:"6300",name:"Other expenses",group:"Operating expenses",area:"Expenses",ending:8400,prior:7500}
+  ];
+  buildFromLibreWP({entity:state.entity,yearEnd:state.yearEnd,accounts:accts,liteFS:true});
+  state.tab="preview"; render();
+}
+
+render();
+})();
+</script>
+</body>
+</html>
