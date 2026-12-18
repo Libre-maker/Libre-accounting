@@ -335,7 +335,7 @@ function adjNet(accId){ // sum of (debit - credit) across all AJE lines for this
 }
 function journalNet(accId){
   var t=0;
-  (state.journal||[]).forEach(function(l){ if(l.accountId===accId){ t += (num(l.debit)-num(l.credit)); } });
+  allPostings().forEach(function(p){ if(p.accountId===accId){ t += (p.dr-p.cr); } });
   return t;
 }
 function unadjBal(acc){ return num(acc.unadj) + journalNet(acc.id); }
@@ -644,14 +644,27 @@ function ensureJournals(){
   var def=state.journals[0].id;
   state.journal.forEach(function(l){ if(!l.journalId || !jrnById(l.journalId)) l.journalId=def; });
 }
+function jOrder(jr){ return (jr&&jr.type==="bank")?["date","accountId","desc","credit","debit"]:["date","accountId","desc","debit","credit"]; }
+// Effective postings: every journal line, plus the automatic opposite side for bank journals (posted to the journal's bank account).
+function allPostings(){
+  var out=[];
+  (state.journal||[]).forEach(function(l){
+    out.push({lineId:l.id,date:l.date||"",desc:l.desc||"",accountId:l.accountId,dr:num(l.debit),cr:num(l.credit),journalId:l.journalId,key:"j:"+l.id});
+    var jr=jrnById(l.journalId);
+    if(jr && jr.type==="bank" && jr.bankAcctId && jr.bankAcctId!==l.accountId){
+      out.push({lineId:l.id,date:l.date||"",desc:l.desc||"",accountId:jr.bankAcctId,dr:num(l.credit),cr:num(l.debit),journalId:l.journalId,key:"jb:"+l.id,derived:true});
+    }
+  });
+  return out;
+}
 function jFocus(lineId,field){ var tr=view.querySelector('tr[data-line-id="'+lineId+'"]'); if(tr){ var el=tr.querySelector('[data-jf="'+field+'"]'); if(el){ el.focus(); if(el.select){ try{el.select();}catch(_e){} } } } }
 function jNav(l,inp){
   var f=inp.dataset.jf;
   if(f==="date"){ var v=inp.value.trim(); if(v!==""){ var st=dateStatus(v); if(st==="outside"||st==="baddate"){ var w=fyWindow(); toast(st==="outside"?("Date must be between "+w.start+" and "+w.end):"Use a valid date (YYYY-MM-DD)"); return; } } l.date=v; }
   else l[f]=inp.value;
-  var idx=J_NAV.indexOf(f), tr=inp.closest("tr");
-  if(idx>-1 && idx<J_NAV.length-1){
-    var nextF=J_NAV[idx+1];
+  var order=jOrder(jrnById(l.journalId)); var idx=order.indexOf(f), tr=inp.closest("tr");
+  if(idx>-1 && idx<order.length-1){
+    var nextF=order[idx+1];
     if(f==="debit"||f==="credit"){
       // an amount changed — re-render so the totals and running column update, then refocus the next cell
       jSuppress=true; render(); jSuppress=false; jFocus(l.id,nextF); return;
@@ -675,7 +688,10 @@ function jNav(l,inp){
 function addJLine(journalId,carryDate,carryDesc){
   ensureJournals();
   if(!journalId) journalId=state.journals[0].id;
-  var nl={id:uid(),date:carryDate||"",accountId:(state.accounts[0]?state.accounts[0].id:""),desc:carryDesc||"",debit:"",credit:"",journalId:journalId};
+  // Carry the account down from the last line already in this journal; fall back to the first account only when the journal is empty.
+  var jl=state.journal.filter(function(l){return l.journalId===journalId;});
+  var lastAcct=jl.length?jl[jl.length-1].accountId:(state.accounts[0]?state.accounts[0].id:"");
+  var nl={id:uid(),date:carryDate||"",accountId:lastAcct||"",desc:carryDesc||"",debit:"",credit:"",journalId:journalId};
   state.journal.push(nl);
   render();
   var tr=view.querySelector('tr[data-line-id="'+nl.id+'"]'); if(tr){ var sel=tr.querySelector('select[data-jf="accountId"]'); if(sel) sel.focus(); }
@@ -695,25 +711,32 @@ function renderJournal(){
   if(!state.jActive || !jrnById(state.jActive)) state.jActive=state.journals[0].id;
   var J=state.journal;
   var h='<div class="panel"><h2>Journals</h2>';
-  h+='<div class="hint">Record transactions in separate journals by source — e.g. <b>Bank</b>, <b>Credit card</b>, <b>Cash</b>. Pick a journal to work in from the menu; give each a short <b>REF</b> that shows beside every posting in the General Ledger, so you can see which journal an entry came from. One line per posting; each updates the <b>beginning</b> balance of its account in the trial balance. Keep total debits equal to total credits so the trial balance stays in balance.</div>';
-  h+='<div class="row noprint" style="margin-bottom:6px;align-items:flex-end;gap:12px"><div class="fld" style="min-width:240px"><label>Journal</label><select id="jPick">'+state.journals.map(function(jr){ var ls=J.filter(function(l){return l.journalId===jr.id;}).length; return '<option value="'+jr.id+'"'+(jr.id===state.jActive?" selected":"")+'>'+esc(jr.name||"Journal")+' ('+esc((jr.ref||"").trim()||"—")+') · '+ls+' line'+(ls===1?"":"s")+'</option>';}).join('')+'</select></div><button class="btn sm" id="addJrn">+ Add journal</button><button class="btn sm" id="jPrint">Print / PDF</button></div>';
+  h+='<div class="hint">Record transactions in separate journals by source — e.g. <b>Bank</b>, <b>Credit card</b>, <b>Cash</b>. Pick a journal from the menu; give each a short <b>REF</b> that shows beside every posting in the General Ledger. Set a journal\u2019s <b>Type</b> to <b>Bank</b> and choose its bank account, and each line only needs the <i>other</i> account and the amount — the bank account is posted the opposite amount automatically, with the same date and description.</div>';
+  h+='<div class="row noprint" style="margin-bottom:6px;align-items:flex-end;gap:12px"><div class="fld" style="min-width:240px"><label>Journal</label><select id="jPick">'+state.journals.map(function(jr){ var ls=J.filter(function(l){return l.journalId===jr.id;}).length; return '<option value="'+jr.id+'"'+(jr.id===state.jActive?" selected":"")+'>'+esc(jr.name||"Journal")+' ('+esc((jr.ref||"").trim()||"—")+')'+(jr.type==="bank"?" · Bank":"")+' · '+ls+' line'+(ls===1?"":"s")+'</option>';}).join('')+'</select></div><button class="btn sm" id="addJrn">+ Add journal</button><button class="btn sm" id="jPrint">Print / PDF</button></div>';
   h+='<span class="muted noprint" style="font-size:11px;display:block;margin-bottom:12px">Tip: press <b>Enter</b> or <b>Tab</b> to move cell to cell; at the end of a row it starts the next line in this journal (carrying the date down).</span>';
   h+=fyBanner(J.map(function(l){return l.date;}),"entries");
   if(!state.accounts.length){ h+='<div class="empty">Add accounts in the Trial Balance first.</div></div>'; view.innerHTML=h; var _p0=document.getElementById("jPick"); var _a0=document.getElementById("addJrn"); if(_a0)_a0.onclick=addJournal; if(_p0)_p0.onchange=function(){ state.jActive=_p0.value; render(); }; return; }
-  var GTD=0,GTC=0; J.forEach(function(l){ GTD+=num(l.debit); GTC+=num(l.credit); });
+  var assetAccts=state.accounts.filter(function(a){return areaMajor(a.area)==="Assets";});
+  var GTD=0,GTC=0; allPostings().forEach(function(p){ GTD+=p.dr; GTC+=p.cr; });
   var jr=jrnById(state.jActive);
+  var isBank=jr.type==="bank";
+  if(isBank && (!jr.bankAcctId || !accById(jr.bankAcctId))){ jr.bankAcctId=assetAccts.length?assetAccts[0].id:""; }
   var lines=J.filter(function(l){return l.journalId===jr.id;});
   var td=0,tc=0; lines.forEach(function(l){ td+=num(l.debit); tc+=num(l.credit); });
-  var bal=round2(td-tc)===0;
   h+='<div class="jrnsec" style="border:1px solid var(--line);border-radius:8px;padding:12px">';
-  h+='<div class="row noprint" style="gap:10px;align-items:flex-end;margin-bottom:10px">';
-  h+='<div class="fld" style="flex:1;max-width:280px"><label>Journal name</label><input class="jrn-name" data-jid="'+jr.id+'" value="'+esc(jr.name||"")+'" placeholder="e.g. Bank"></div>';
-  h+='<div class="fld" style="width:110px"><label>REF</label><input class="jrn-ref" data-jid="'+jr.id+'" value="'+esc(jr.ref||"")+'" placeholder="BNK" maxlength="10"></div>';
+  h+='<div class="row noprint" style="gap:10px;align-items:flex-end;margin-bottom:10px;flex-wrap:wrap">';
+  h+='<div class="fld" style="flex:1;max-width:230px"><label>Journal name</label><input class="jrn-name" data-jid="'+jr.id+'" value="'+esc(jr.name||"")+'" placeholder="e.g. Bank"></div>';
+  h+='<div class="fld" style="width:95px"><label>REF</label><input class="jrn-ref" data-jid="'+jr.id+'" value="'+esc(jr.ref||"")+'" placeholder="BNK" maxlength="10"></div>';
+  h+='<div class="fld" style="width:155px"><label>Type</label><select class="jrn-type" data-jid="'+jr.id+'"><option value="general"'+(!isBank?" selected":"")+'>General ledger</option><option value="bank"'+(isBank?" selected":"")+'>Bank (auto-post)</option></select></div>';
+  if(isBank){ h+='<div class="fld" style="min-width:190px"><label>Bank account</label><select class="jrn-bank" data-jid="'+jr.id+'">'+(assetAccts.length?assetAccts.map(function(a){return '<option value="'+a.id+'"'+(a.id===jr.bankAcctId?" selected":"")+'>'+esc((a.number?a.number+" ":"")+a.name)+'</option>';}).join(''):'<option value="">(add an asset account first)</option>')+'</select></div>'; }
   h+='<button class="btn ghost sm jrn-del" data-jid="'+jr.id+'">Delete journal</button>';
   h+='</div>';
-  h+='<div class="jrn-title" style="font-weight:700;margin-bottom:6px">'+esc(jr.name||"Journal")+' <span class="muted" style="font-weight:500">· REF '+esc((jr.ref||"").trim()||"—")+'</span></div>';
-  h+='<div style="overflow:auto"><table><thead><tr><th style="width:110px">Date</th><th style="width:28%">Account</th><th>Description</th><th class="num" style="width:105px">Debit</th><th class="num" style="width:105px">Credit</th><th class="num" style="width:115px">Running (out)</th><th class="noprint" style="width:34px"></th></tr></thead><tbody class="jBody" data-jid="'+jr.id+'"></tbody>';
-  h+='<tfoot><tr class="grand"><td colspan="3">Totals <span class="pill '+(bal?"ok":"bad")+'" style="font-size:11px;margin-left:6px">'+(bal?"In balance":"Out by "+money(td-tc))+'</span></td><td class="num">'+money(td)+'</td><td class="num">'+money(tc)+'</td><td class="num'+(bal?"":" neg")+'" style="font-weight:700">'+money(td-tc)+'</td><td class="noprint"></td></tr></tfoot>';
+  h+='<div class="jrn-title" style="font-weight:700;margin-bottom:6px">'+esc(jr.name||"Journal")+' <span class="muted" style="font-weight:500">· REF '+esc((jr.ref||"").trim()||"—")+(isBank?' · Bank journal':'')+'</span></div>';
+  if(isBank){ var _ba=accById(jr.bankAcctId); h+='<div class="muted" style="font-size:11.5px;margin-bottom:8px">Each line also posts the opposite amount to <b>'+esc(_ba?((_ba.number?_ba.number+" ":"")+_ba.name):"(choose a bank account)")+'</b>, carrying the same date and description. Enter only the other account and the amount.</div>'; }
+  var hdrAmt=isBank?'<th class="num" style="width:105px">Deposit (in)</th><th class="num" style="width:105px">Payment (out)</th><th class="num" style="width:120px">Bank running</th>':'<th class="num" style="width:105px">Debit</th><th class="num" style="width:105px">Credit</th><th class="num" style="width:115px">Running (out)</th>';
+  h+='<div style="overflow:auto"><table><thead><tr><th style="width:110px">Date</th><th style="width:28%">'+(isBank?'Account (other side)':'Account')+'</th><th>Description</th>'+hdrAmt+'<th class="noprint" style="width:34px"></th></tr></thead><tbody class="jBody" data-jid="'+jr.id+'"></tbody>';
+  if(isBank){ var _net=round2(tc-td); h+='<tfoot><tr class="grand"><td colspan="3">Totals <span class="pill ok" style="font-size:11px;margin-left:6px">Auto-balanced</span></td><td class="num">'+money(tc)+'</td><td class="num">'+money(td)+'</td><td class="num'+(_net<0?" neg":"")+'" style="font-weight:700">'+money(_net)+'</td><td class="noprint"></td></tr></tfoot>'; }
+  else { var bal=round2(td-tc)===0; h+='<tfoot><tr class="grand"><td colspan="3">Totals <span class="pill '+(bal?"ok":"bad")+'" style="font-size:11px;margin-left:6px">'+(bal?"In balance":"Out by "+money(td-tc))+'</span></td><td class="num">'+money(td)+'</td><td class="num">'+money(tc)+'</td><td class="num'+(bal?"":" neg")+'" style="font-weight:700">'+money(td-tc)+'</td><td class="noprint"></td></tr></tfoot>'; }
   h+='</table></div>';
   h+='<div class="row noprint" style="margin-top:8px"><button class="btn sm jrn-add" data-jid="'+jr.id+'">+ Add line</button></div>';
   h+='</div>';
@@ -721,22 +744,23 @@ function renderJournal(){
   h+='<div style="margin-top:16px;padding-top:10px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>All journals combined <span class="pill '+(gbal?"ok":"bad")+'" style="font-size:11px;margin-left:6px">'+(gbal?"In balance":"Out by "+money(GTD-GTC))+'</span></span><span style="font-variant-numeric:tabular-nums">Dr '+money(GTD)+' &nbsp;&nbsp; Cr '+money(GTC)+'</span></div>';
   h+='</div>';
   view.innerHTML=h;
-  var optsFor=function(sel){ return '<option value="">— select —</option>'+state.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.id===sel?" selected":"")+'>'+esc((a.number?a.number+" ":"")+a.name)+'</option>';}).join(''); };
+  var optsFor=function(sel){ return '<option value="">— select —</option>'+state.accounts.filter(function(a){return !(isBank && a.id===jr.bankAcctId);}).map(function(a){return '<option value="'+a.id+'"'+(a.id===sel?" selected":"")+'>'+esc((a.number?a.number+" ":"")+a.name)+'</option>';}).join(''); };
   (function(){
     var body=view.querySelector('.jBody[data-jid="'+jr.id+'"]'); if(!body) return;
     if(!lines.length){ var tr0=document.createElement("tr"); tr0.innerHTML='<td colspan="7" class="muted" style="text-align:center;font-style:italic;padding:12px">No entries yet — click <b>+ Add line</b>.</td>'; body.appendChild(tr0); return; }
     var run=0;
     lines.forEach(function(l){
-      run=round2(run+num(l.debit)-num(l.credit));
+      run = isBank ? round2(run+num(l.credit)-num(l.debit)) : round2(run+num(l.debit)-num(l.credit));
       var tr=document.createElement("tr"); tr.setAttribute("data-line-id",l.id);
       var jw=dateWarn(dateStatus(l.date));
+      var amtCells = isBank
+        ? '<td class="num"><input class="num" data-jf="credit" value="'+esc(l.credit||"")+'"></td><td class="num"><input class="num" data-jf="debit" value="'+esc(l.debit||"")+'"></td><td class="num'+(run<0?" neg":"")+'">'+money(run)+'</td>'
+        : '<td class="num"><input class="num" data-jf="debit" value="'+esc(l.debit||"")+'"></td><td class="num"><input class="num" data-jf="credit" value="'+esc(l.credit||"")+'"></td><td class="num'+(run!==0?" neg":"")+'">'+money(run)+'</td>';
       tr.innerHTML=
         '<td><input data-jf="date" value="'+esc(l.date||"")+'" placeholder="2026-12-31">'+(jw?'<div style="margin-top:3px">'+jw+'</div>':'')+'</td>'+
         '<td><select data-jf="accountId">'+optsFor(l.accountId)+'</select></td>'+
         '<td><input data-jf="desc" value="'+esc(l.desc||"")+'" placeholder="Description"></td>'+
-        '<td class="num"><input class="num" data-jf="debit" value="'+esc(l.debit||"")+'"></td>'+
-        '<td class="num"><input class="num" data-jf="credit" value="'+esc(l.credit||"")+'"></td>'+
-        '<td class="num'+(run!==0?" neg":"")+'">'+money(run)+'</td>'+
+        amtCells+
         '<td class="noprint"><button class="btn ghost sm" data-jx>&times;</button></td>';
       tr.querySelectorAll("[data-jf]").forEach(function(inp){
         inp.addEventListener("change",function(){
@@ -755,6 +779,8 @@ function renderJournal(){
   var _pk=document.getElementById("jPick"); if(_pk)_pk.onchange=function(){ state.jActive=_pk.value; render(); };
   var nm=view.querySelector(".jrn-name"); if(nm)nm.onchange=function(){ var j=jrnById(nm.getAttribute("data-jid")); if(j){ j.name=nm.value; persist(); } };
   var rf=view.querySelector(".jrn-ref"); if(rf)rf.onchange=function(){ var j=jrnById(rf.getAttribute("data-jid")); if(j){ j.ref=rf.value.trim(); persist(); render(); } };
+  var ty=view.querySelector(".jrn-type"); if(ty)ty.onchange=function(){ var j=jrnById(ty.getAttribute("data-jid")); if(j){ j.type=(ty.value==="bank")?"bank":"general"; if(j.type!=="bank"){ delete j.bankAcctId; } else if(!j.bankAcctId||!accById(j.bankAcctId)){ var aa=state.accounts.filter(function(a){return areaMajor(a.area)==="Assets";}); j.bankAcctId=aa.length?aa[0].id:""; } persist(); render(); } };
+  var bk=view.querySelector(".jrn-bank"); if(bk)bk.onchange=function(){ var j=jrnById(bk.getAttribute("data-jid")); if(j){ j.bankAcctId=bk.value; persist(); render(); } };
   var ad=view.querySelector(".jrn-add"); if(ad)ad.onclick=function(){ var jid=ad.getAttribute("data-jid"); var ls=state.journal.filter(function(l){return l.journalId===jid;}); var last=ls[ls.length-1]; addJLine(jid, last?last.date:"", last?last.desc:""); };
   var dl=view.querySelector(".jrn-del"); if(dl)dl.onclick=function(){ delJournal(dl.getAttribute("data-jid")); };
   var _aj=document.getElementById("addJrn"); if(_aj)_aj.onclick=addJournal;
@@ -783,7 +809,7 @@ function renderGL(){
   if(!acc){ h+='<div class="empty">Select an account to view its ledger.</div></div>'; view.innerHTML=h; wireGL(); return; }
   var from=(sel.from||"").trim(), to=(sel.to||"").trim();
   var moves=[];
-  (state.journal||[]).forEach(function(l){ if(l.accountId===acc.id) moves.push({date:l.date||"",desc:l.desc||"",src:journalRef(l.journalId),dr:num(l.debit),cr:num(l.credit)}); });
+  allPostings().forEach(function(p){ if(p.accountId===acc.id) moves.push({date:p.date,desc:p.desc,src:journalRef(p.journalId),dr:p.dr,cr:p.cr}); });
   (state.ajes||[]).forEach(function(j){ j.lines.forEach(function(l){ if(l.accountId===acc.id) moves.push({date:j.date||"",desc:(j.desc||""),src:(j.ref||"AJE"),dr:num(l.debit),cr:num(l.credit)}); }); });
   moves.sort(function(x,y){ return (x.date||"").localeCompare(y.date||""); });
   var begin=num(acc.unadj), period=[];
@@ -811,7 +837,7 @@ var BR_MONTHS=["January","February","March","April","May","June","July","August"
 function brState(){ if(!state.bankRec) state.bankRec={acctId:"",viewMonth:0}; if(!state.bankRec.byAcct) state.bankRec.byAcct={}; return state.bankRec; }
 function brAcctState(id){ var br=brState(); if(!br.byAcct[id]) br.byAcct[id]={closedThrough:0,clearedMonth:{},check:{},stmt:{}}; var s=br.byAcct[id]; s.clearedMonth=s.clearedMonth||{}; s.check=s.check||{}; s.stmt=s.stmt||{}; s.closedThrough=s.closedThrough||0; return s; }
 function brFyMonths(){ var fw=fyWindow(); if(!fw) return null; var s=new Date(fw.start+"T00:00:00"); var sm=s.getMonth(), sy=s.getFullYear(), out=[]; for(var m=0;m<12;m++){ var mi=sm+m, y=sy+Math.floor(mi/12), mo=((mi%12)+12)%12; out.push({n:m+1,ym:y+"-"+(mo<9?"0":"")+(mo+1),label:BR_MONTHS[mo].slice(0,3)+" "+y,full:BR_MONTHS[mo]+" "+y}); } return out; }
-function brItems(acc){ var items=[]; (state.journal||[]).forEach(function(l){ if(l.accountId===acc.id) items.push({key:"j:"+l.id,date:l.date||"",desc:l.desc||"",src:journalRef(l.journalId),amt:num(l.debit)-num(l.credit)}); }); (state.ajes||[]).forEach(function(j){ (j.lines||[]).forEach(function(l,i){ if(l.accountId===acc.id) items.push({key:"a:"+j.id+":"+i,date:j.date||"",desc:j.desc||"",src:j.ref||"AJE",amt:num(l.debit)-num(l.credit)}); }); }); return items; }
+function brItems(acc){ var items=[]; allPostings().forEach(function(p){ if(p.accountId===acc.id) items.push({key:p.key,date:p.date,desc:p.desc,src:journalRef(p.journalId),amt:p.dr-p.cr}); }); (state.ajes||[]).forEach(function(j){ (j.lines||[]).forEach(function(l,i){ if(l.accountId===acc.id) items.push({key:"a:"+j.id+":"+i,date:j.date||"",desc:j.desc||"",src:j.ref||"AJE",amt:num(l.debit)-num(l.credit)}); }); }); return items; }
 function brMonthOf(date,months){ if(!date) return 1; var ym=date.slice(0,7); for(var i=0;i<months.length;i++){ if(months[i].ym===ym) return i+1; } if(ym<months[0].ym) return 1; return 12; }
 function renderBankRec(){
   var br=brState();
@@ -1567,24 +1593,26 @@ function sample(){
     mk("6300","Other expenses","Operating expenses","Expenses",8250,7500)
   ];
   var byName=function(n){ for(var i=0;i<accs.length;i++) if(accs[i].name===n) return accs[i].id; };
-  var jBank={id:uid(),name:"Bank",ref:"BNK"}, jGen={id:uid(),name:"General Journal",ref:"GJ"};
+  var jBank={id:uid(),name:"Bank",ref:"BNK",type:"bank",bankAcctId:byName("Cash at bank")}, jGen={id:uid(),name:"General Journal",ref:"GJ"};
   var J=[];
   var tx=function(jid,date,desc,drName,crName,amt){
     J.push({id:uid(),date:date,accountId:byName(drName),desc:desc,debit:amt,credit:"",journalId:jid});
     J.push({id:uid(),date:date,accountId:byName(crName),desc:desc,debit:"",credit:amt,journalId:jid});
   };
-  // Balanced transactions across the first quarter, split across journals so the
-  // Journal, General Ledger (REF column) and Bank Rec tabs show how sources are kept apart.
-  tx(jBank.id,"2026-01-08","Cash sales deposit","Cash at bank","Sales revenue",6000);
-  tx(jBank.id,"2026-01-15","Payment to supplier","Accounts payable","Cash at bank",4200);
-  tx(jBank.id,"2026-01-28","January rent paid","Rent","Cash at bank",2000);
-  tx(jBank.id,"2026-02-05","Customer receipt on account","Cash at bank","Accounts receivable",9500);
-  tx(jBank.id,"2026-02-18","February payroll","Salaries & wages","Cash at bank",8000);
+  // Bank journal: enter only the OTHER account + amount; the bank account (Cash at bank)
+  // is auto-posted the opposite side. Deposits = money in, Payments = money out.
+  var bdep=function(date,desc,contra,amt){ J.push({id:uid(),date:date,accountId:byName(contra),desc:desc,debit:"",credit:amt,journalId:jBank.id}); };
+  var bpay=function(date,desc,contra,amt){ J.push({id:uid(),date:date,accountId:byName(contra),desc:desc,debit:amt,credit:"",journalId:jBank.id}); };
+  bdep("2026-01-08","Cash sales deposit","Sales revenue",6000);
+  bpay("2026-01-15","Payment to supplier","Accounts payable",4200);
+  bpay("2026-01-28","January rent paid","Rent",2000);
+  bdep("2026-02-05","Customer receipt on account","Accounts receivable",9500);
+  bpay("2026-02-18","February payroll","Salaries & wages",8000);
   tx(jGen.id,"2026-02-26","Inventory purchased on account","Inventory","Accounts payable",5500);
-  tx(jBank.id,"2026-03-03","Cash sales deposit","Cash at bank","Sales revenue",7800);
-  tx(jBank.id,"2026-03-12","Bank loan repayment","Bank loan","Cash at bank",3000);
-  tx(jBank.id,"2026-03-20","Settle accrued liabilities","Accrued liabilities","Cash at bank",1600);
-  tx(jBank.id,"2026-03-29","Bank service charges","Other expenses","Cash at bank",150);
+  bdep("2026-03-03","Cash sales deposit","Sales revenue",7800);
+  bpay("2026-03-12","Bank loan repayment","Bank loan",3000);
+  bpay("2026-03-20","Settle accrued liabilities","Accrued liabilities",1600);
+  bpay("2026-03-29","Bank service charges","Other expenses",150);
   var ajes=[
     {id:uid(),ref:"AJE-01",date:"2026-12-31",desc:"Record current-year depreciation",lines:[
       {accountId:byName("Depreciation expense"),debit:12000,credit:""},
