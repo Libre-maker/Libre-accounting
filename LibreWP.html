@@ -1593,26 +1593,29 @@ function sample(){
     mk("6300","Other expenses","Operating expenses","Expenses",8250,7500)
   ];
   var byName=function(n){ for(var i=0;i<accs.length;i++) if(accs[i].name===n) return accs[i].id; };
-  var jBank={id:uid(),name:"Bank",ref:"BNK",type:"bank",bankAcctId:byName("Cash at bank")}, jGen={id:uid(),name:"General Journal",ref:"GJ"};
+  var jGen={id:uid(),name:"General Journal",ref:"GJ"}, jBank={id:uid(),name:"Bank",ref:"BNK",type:"bank",bankAcctId:byName("Cash at bank")};
   var J=[];
-  var tx=function(jid,date,desc,drName,crName,amt){
-    J.push({id:uid(),date:date,accountId:byName(drName),desc:desc,debit:amt,credit:"",journalId:jid});
-    J.push({id:uid(),date:date,accountId:byName(crName),desc:desc,debit:"",credit:amt,journalId:jid});
+  // General journal: full two-sided entries (debit one account, credit another).
+  var tx=function(date,desc,drName,crName,amt){
+    J.push({id:uid(),date:date,accountId:byName(drName),desc:desc,debit:amt,credit:"",journalId:jGen.id});
+    J.push({id:uid(),date:date,accountId:byName(crName),desc:desc,debit:"",credit:amt,journalId:jGen.id});
   };
-  // Bank journal: enter only the OTHER account + amount; the bank account (Cash at bank)
-  // is auto-posted the opposite side. Deposits = money in, Payments = money out.
+  // Bank journal (auto-post): enter only the OTHER account + amount; Cash at bank is
+  // auto-posted the opposite side. Deposit = money in, Payment = money out.
   var bdep=function(date,desc,contra,amt){ J.push({id:uid(),date:date,accountId:byName(contra),desc:desc,debit:"",credit:amt,journalId:jBank.id}); };
   var bpay=function(date,desc,contra,amt){ J.push({id:uid(),date:date,accountId:byName(contra),desc:desc,debit:amt,credit:"",journalId:jBank.id}); };
+  // A basic bank journal — a deposit, a payment, and a deposit — to show how auto-post works.
   bdep("2026-01-08","Cash sales deposit","Sales revenue",6000);
   bpay("2026-01-15","Payment to supplier","Accounts payable",4200);
-  bpay("2026-01-28","January rent paid","Rent",2000);
   bdep("2026-02-05","Customer receipt on account","Accounts receivable",9500);
-  bpay("2026-02-18","February payroll","Salaries & wages",8000);
-  tx(jGen.id,"2026-02-26","Inventory purchased on account","Inventory","Accounts payable",5500);
-  bdep("2026-03-03","Cash sales deposit","Sales revenue",7800);
-  bpay("2026-03-12","Bank loan repayment","Bank loan",3000);
-  bpay("2026-03-20","Settle accrued liabilities","Accrued liabilities",1600);
-  bpay("2026-03-29","Bank service charges","Other expenses",150);
+  // The remaining transactions, recorded in the general journal as standard two-sided entries.
+  tx("2026-01-28","January rent paid","Rent","Cash at bank",2000);
+  tx("2026-02-18","February payroll","Salaries & wages","Cash at bank",8000);
+  tx("2026-02-26","Inventory purchased on account","Inventory","Accounts payable",5500);
+  tx("2026-03-03","Cash sales deposit","Cash at bank","Sales revenue",7800);
+  tx("2026-03-12","Bank loan repayment","Bank loan","Cash at bank",3000);
+  tx("2026-03-20","Settle accrued liabilities","Accrued liabilities","Cash at bank",1600);
+  tx("2026-03-29","Bank service charges","Other expenses","Cash at bank",150);
   var ajes=[
     {id:uid(),ref:"AJE-01",date:"2026-12-31",desc:"Record current-year depreciation",lines:[
       {accountId:byName("Depreciation expense"),debit:12000,credit:""},
@@ -1623,7 +1626,7 @@ function sample(){
       {accountId:byName("Accrued liabilities"),debit:"",credit:2000}
     ]}
   ];
-  return {entity:"Sample Trading Ltd",yearEnd:"2026-12-31",accounts:accs,journals:[jBank,jGen],journal:J,ajes:ajes,tab:"lead"};
+  return {entity:"Sample Trading Ltd",yearEnd:"2026-12-31",accounts:accs,journals:[jGen,jBank],journal:J,jActive:jGen.id,ajes:ajes,tab:"lead"};
 }
 
 render();
