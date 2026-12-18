@@ -394,7 +394,14 @@ function renderFileSlots(){
     body.querySelectorAll("[data-carry]").forEach(function(x){ x.onclick=function(e){ e.stopPropagation(); var id=x.getAttribute("data-carry"); var d=(obj.docs||[]).filter(function(y){return y.id===id;})[0]; if(d){ d.carry=!d.carry; persist(); render(); } }; });
   });
 }
+var _rendering=false,_renderQueued=false;
 function render(){
+  if(_rendering){ _renderQueued=true; return; }   // never re-enter: a change handler that fires mid-render is deferred, not run nested
+  _rendering=true;
+  try{ _render(); } finally { _rendering=false; }
+  if(_renderQueued){ _renderQueued=false; setTimeout(render,0); }
+}
+function _render(){
   if(state.tab==="stmt") state.tab="lead";
   ensureJournals();
   if(state.accounts){ state.accounts.forEach(function(a){ if(a.area==="Assets")a.area="Current assets"; else if(a.area==="Liabilities")a.area="Current liabilities"; else if(a.area==="Equity")a.area=(/retain|earn/i.test((a.name||"")+" "+(a.group||""))?"Retained earnings":"Capital Stock"); }); ensureRetainedEarnings(); }
@@ -644,7 +651,7 @@ function ensureJournals(){
   var def=state.journals[0].id;
   state.journal.forEach(function(l){ if(!l.journalId || !jrnById(l.journalId)) l.journalId=def; });
 }
-function jOrder(jr){ return (jr&&jr.type==="bank")?["date","accountId","desc","credit","debit"]:["date","accountId","desc","debit","credit"]; }
+function jOrder(jr){ return ["date","accountId","desc","debit","credit"]; }
 // Effective postings: every journal line, plus the automatic opposite side for bank journals (posted to the journal's bank account).
 function allPostings(){
   var out=[];
@@ -722,6 +729,9 @@ function renderJournal(){
   var isBank=jr.type==="bank";
   if(isBank && (!jr.bankAcctId || !accById(jr.bankAcctId))){ jr.bankAcctId=assetAccts.length?assetAccts[0].id:""; }
   var lines=J.filter(function(l){return l.journalId===jr.id;});
+  // Bank journals read like a statement: sort by date (blank dates last) so the Balance column runs in order.
+  if(isBank){ lines=lines.slice().sort(function(a,b){ var da=(a.date||"").trim(), db=(b.date||"").trim(); if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1; return da<db?-1:(da>db?1:0); }); }
+  var bankOpen=isBank?num((accById(jr.bankAcctId)||{}).unadj):0;
   var td=0,tc=0; lines.forEach(function(l){ td+=num(l.debit); tc+=num(l.credit); });
   h+='<div class="jrnsec" style="border:1px solid var(--line);border-radius:8px;padding:12px">';
   h+='<div class="row noprint" style="gap:10px;align-items:flex-end;margin-bottom:10px;flex-wrap:wrap">';
@@ -732,10 +742,10 @@ function renderJournal(){
   h+='<button class="btn ghost sm jrn-del" data-jid="'+jr.id+'">Delete journal</button>';
   h+='</div>';
   h+='<div class="jrn-title" style="font-weight:700;margin-bottom:6px">'+esc(jr.name||"Journal")+' <span class="muted" style="font-weight:500">· REF '+esc((jr.ref||"").trim()||"—")+(isBank?' · Bank journal':'')+'</span></div>';
-  if(isBank){ var _ba=accById(jr.bankAcctId); h+='<div class="muted" style="font-size:11.5px;margin-bottom:8px">Each line also posts the opposite amount to <b>'+esc(_ba?((_ba.number?_ba.number+" ":"")+_ba.name):"(choose a bank account)")+'</b>, carrying the same date and description. Enter only the other account and the amount.</div>'; }
-  var hdrAmt=isBank?'<th class="num" style="width:105px">Deposit (in)</th><th class="num" style="width:105px">Payment (out)</th><th class="num" style="width:120px">Bank running</th>':'<th class="num" style="width:105px">Debit</th><th class="num" style="width:105px">Credit</th><th class="num" style="width:115px">Running (out)</th>';
-  h+='<div style="overflow:auto"><table><thead><tr><th style="width:110px">Date</th><th style="width:28%">'+(isBank?'Account (other side)':'Account')+'</th><th>Description</th>'+hdrAmt+'<th class="noprint" style="width:34px"></th></tr></thead><tbody class="jBody" data-jid="'+jr.id+'"></tbody>';
-  if(isBank){ var _net=round2(tc-td); h+='<tfoot><tr class="grand"><td colspan="3">Totals <span class="pill ok" style="font-size:11px;margin-left:6px">Auto-balanced</span></td><td class="num">'+money(tc)+'</td><td class="num">'+money(td)+'</td><td class="num'+(_net<0?" neg":"")+'" style="font-weight:700">'+money(_net)+'</td><td class="noprint"></td></tr></tfoot>'; }
+  if(isBank){ var _ba=accById(jr.bankAcctId); h+='<div class="muted" style="font-size:11.5px;margin-bottom:8px">Laid out like a bank statement for <b>'+esc(_ba?((_ba.number?_ba.number+" ":"")+_ba.name):"(choose a bank account)")+'</b>: enter only the other account and the amount, and that account is auto-posted the opposite side. The <b>Balance</b> column runs from this account\u2019s trial-balance beginning balance, in date order.</div>'; }
+  var hdrAmt=isBank?'<th class="num" style="width:115px">Cheques &amp; Debits</th><th class="num" style="width:120px">Deposits &amp; Credits</th><th class="num" style="width:120px">Balance</th>':'<th class="num" style="width:105px">Debit</th><th class="num" style="width:105px">Credit</th><th class="num" style="width:115px">Running (out)</th>';
+  h+='<div style="overflow:auto"><table><thead><tr><th style="width:110px">Date</th><th style="width:26%">'+(isBank?'Account (other side)':'Account')+'</th><th>Description</th>'+hdrAmt+'<th class="noprint" style="width:34px"></th></tr></thead><tbody class="jBody" data-jid="'+jr.id+'"></tbody>';
+  if(isBank){ var _end=round2(bankOpen+tc-td); h+='<tfoot><tr class="grand"><td colspan="3">Totals <span class="pill ok" style="font-size:11px;margin-left:6px">Auto-balanced</span></td><td class="num">'+money(td)+'</td><td class="num">'+money(tc)+'</td><td class="num'+(_end<0?" neg":"")+'" style="font-weight:700">'+money(_end)+'</td><td class="noprint"></td></tr></tfoot>'; }
   else { var bal=round2(td-tc)===0; h+='<tfoot><tr class="grand"><td colspan="3">Totals <span class="pill '+(bal?"ok":"bad")+'" style="font-size:11px;margin-left:6px">'+(bal?"In balance":"Out by "+money(td-tc))+'</span></td><td class="num">'+money(td)+'</td><td class="num">'+money(tc)+'</td><td class="num'+(bal?"":" neg")+'" style="font-weight:700">'+money(td-tc)+'</td><td class="noprint"></td></tr></tfoot>'; }
   h+='</table></div>';
   h+='<div class="row noprint" style="margin-top:8px"><button class="btn sm jrn-add" data-jid="'+jr.id+'">+ Add line</button></div>';
@@ -747,14 +757,15 @@ function renderJournal(){
   var optsFor=function(sel){ return '<option value="">— select —</option>'+state.accounts.filter(function(a){return !(isBank && a.id===jr.bankAcctId);}).map(function(a){return '<option value="'+a.id+'"'+(a.id===sel?" selected":"")+'>'+esc((a.number?a.number+" ":"")+a.name)+'</option>';}).join(''); };
   (function(){
     var body=view.querySelector('.jBody[data-jid="'+jr.id+'"]'); if(!body) return;
+    var run=isBank?bankOpen:0;
+    if(isBank && jr.bankAcctId){ var orow=document.createElement("tr"); orow.innerHTML='<td class="muted">—</td><td class="muted" colspan="2" style="font-style:italic">Opening balance (trial balance)</td><td></td><td></td><td class="num'+(run<0?" neg":"")+'" style="font-weight:600">'+money(run)+'</td><td class="noprint"></td>'; body.appendChild(orow); }
     if(!lines.length){ var tr0=document.createElement("tr"); tr0.innerHTML='<td colspan="7" class="muted" style="text-align:center;font-style:italic;padding:12px">No entries yet — click <b>+ Add line</b>.</td>'; body.appendChild(tr0); return; }
-    var run=0;
     lines.forEach(function(l){
       run = isBank ? round2(run+num(l.credit)-num(l.debit)) : round2(run+num(l.debit)-num(l.credit));
       var tr=document.createElement("tr"); tr.setAttribute("data-line-id",l.id);
       var jw=dateWarn(dateStatus(l.date));
       var amtCells = isBank
-        ? '<td class="num"><input class="num" data-jf="credit" value="'+esc(l.credit||"")+'"></td><td class="num"><input class="num" data-jf="debit" value="'+esc(l.debit||"")+'"></td><td class="num'+(run<0?" neg":"")+'">'+money(run)+'</td>'
+        ? '<td class="num"><input class="num" data-jf="debit" value="'+esc(l.debit||"")+'"></td><td class="num"><input class="num" data-jf="credit" value="'+esc(l.credit||"")+'"></td><td class="num'+(run<0?" neg":"")+'">'+money(run)+'</td>'
         : '<td class="num"><input class="num" data-jf="debit" value="'+esc(l.debit||"")+'"></td><td class="num"><input class="num" data-jf="credit" value="'+esc(l.credit||"")+'"></td><td class="num'+(run!==0?" neg":"")+'">'+money(run)+'</td>';
       tr.innerHTML=
         '<td><input data-jf="date" value="'+esc(l.date||"")+'" placeholder="2026-12-31">'+(jw?'<div style="margin-top:3px">'+jw+'</div>':'')+'</td>'+
@@ -1595,27 +1606,28 @@ function sample(){
   var byName=function(n){ for(var i=0;i<accs.length;i++) if(accs[i].name===n) return accs[i].id; };
   var jGen={id:uid(),name:"General Journal",ref:"GJ"}, jBank={id:uid(),name:"Bank",ref:"BNK",type:"bank",bankAcctId:byName("Cash at bank")};
   var J=[];
-  // General journal: full two-sided entries (debit one account, credit another).
+  // General journal: NON-CASH two-sided entries only. It deliberately never touches the bank
+  // account (Cash at bank) — all of that account's activity is recorded in the bank journal below,
+  // so the bank journal's running balance reconciles to the ledger.
   var tx=function(date,desc,drName,crName,amt){
     J.push({id:uid(),date:date,accountId:byName(drName),desc:desc,debit:amt,credit:"",journalId:jGen.id});
     J.push({id:uid(),date:date,accountId:byName(crName),desc:desc,debit:"",credit:amt,journalId:jGen.id});
   };
-  // Bank journal (auto-post): enter only the OTHER account + amount; Cash at bank is
-  // auto-posted the opposite side. Deposit = money in, Payment = money out.
+  tx("2026-02-12","Inventory purchased on account — Supplier A","Inventory","Accounts payable",3500);
+  tx("2026-02-26","Inventory purchased on account — Supplier B","Inventory","Accounts payable",2000);
+  // Bank journal (auto-post): enter only the OTHER account + amount; Cash at bank is auto-posted
+  // the opposite side. All of this account's cash activity lives here. Deposit = money in, Payment = money out.
   var bdep=function(date,desc,contra,amt){ J.push({id:uid(),date:date,accountId:byName(contra),desc:desc,debit:"",credit:amt,journalId:jBank.id}); };
   var bpay=function(date,desc,contra,amt){ J.push({id:uid(),date:date,accountId:byName(contra),desc:desc,debit:amt,credit:"",journalId:jBank.id}); };
-  // A basic bank journal — a deposit, a payment, and a deposit — to show how auto-post works.
   bdep("2026-01-08","Cash sales deposit","Sales revenue",6000);
   bpay("2026-01-15","Payment to supplier","Accounts payable",4200);
+  bpay("2026-01-28","January rent paid","Rent",2000);
   bdep("2026-02-05","Customer receipt on account","Accounts receivable",9500);
-  // The remaining transactions, recorded in the general journal as standard two-sided entries.
-  tx("2026-01-28","January rent paid","Rent","Cash at bank",2000);
-  tx("2026-02-18","February payroll","Salaries & wages","Cash at bank",8000);
-  tx("2026-02-26","Inventory purchased on account","Inventory","Accounts payable",5500);
-  tx("2026-03-03","Cash sales deposit","Cash at bank","Sales revenue",7800);
-  tx("2026-03-12","Bank loan repayment","Bank loan","Cash at bank",3000);
-  tx("2026-03-20","Settle accrued liabilities","Accrued liabilities","Cash at bank",1600);
-  tx("2026-03-29","Bank service charges","Other expenses","Cash at bank",150);
+  bpay("2026-02-18","February payroll","Salaries & wages",8000);
+  bdep("2026-03-03","Cash sales deposit","Sales revenue",7800);
+  bpay("2026-03-12","Bank loan repayment","Bank loan",3000);
+  bpay("2026-03-20","Settle accrued liabilities","Accrued liabilities",1600);
+  bpay("2026-03-29","Bank service charges","Other expenses",150);
   var ajes=[
     {id:uid(),ref:"AJE-01",date:"2026-12-31",desc:"Record current-year depreciation",lines:[
       {accountId:byName("Depreciation expense"),debit:12000,credit:""},
