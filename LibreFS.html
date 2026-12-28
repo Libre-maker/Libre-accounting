@@ -194,6 +194,21 @@ function priYear(){ var d=ydate(); return d?(d.getFullYear()-1):""; }
 /* ---------- statement computation ---------- */
 function lineVal(row,field){ var v=num(row[field]); if(row._rtgt && !state._noPlug){ v+=num((field==="pri"?(state.roundAdj&&state.roundAdj.pri):(state.roundAdj&&state.roundAdj.cur))); } return v; }
 function roleIdx(rows,role){ for(var i=0;i<rows.length;i++){ if(rows[i].role===role) return i; } return -1; }
+// Stable key for a row, used to match "total of selected lines" picks and to re-anchor manual rows across a re-import.
+function rowKey(r){ return r.role?("role:"+r.role):("cap:"+String(r.caption||"").trim().toLowerCase()); }
+function hasManual(arr){ return !!(arr && arr.some(function(r){return r.manual;})); }
+// Re-insert the user's manual rows (custom totals, spacers) into a freshly built statement, each after the row it used to follow.
+function mergeManual(oldRows,newRows){
+  if(!oldRows||!oldRows.length) return newRows;
+  var inserts=[], lastAnchor="__top__";
+  oldRows.forEach(function(r){ if(r.manual){ inserts.push({anchor:lastAnchor,row:r,done:false}); } else { lastAnchor=rowKey(r); } });
+  if(!inserts.length) return newRows;
+  var res=[];
+  inserts.forEach(function(x){ if(x.anchor==="__top__" && !x.done){ res.push(x.row); x.done=true; } });
+  newRows.forEach(function(nr){ res.push(nr); var k=rowKey(nr); inserts.forEach(function(x){ if(!x.done && x.anchor===k){ res.push(x.row); x.done=true; } }); });
+  inserts.forEach(function(x){ if(!x.done){ res.push(x.row); x.done=true; } });
+  return res;
+}
 function amt(rows,i,field){
   var r=rows[i];
   if(r.kind==="head"||r.kind==="spacer") return null;
@@ -201,6 +216,8 @@ function amt(rows,i,field){
   if(r.kind==="sub"){ var s=0; for(var j=i-1;j>=0;j--){ var p=rows[j]; if(p.kind==="head"||p.kind==="sub"||p.kind==="run"||p.kind==="net") break; if(p.kind==="line" && !p.noTotal) s+=lineVal(p,field); } return s; }
   if(r.kind==="run"){ var s2=0; for(var j2=0;j2<i;j2++){ if(rows[j2].kind==="line" && !rows[j2].noTotal) s2+=lineVal(rows[j2],field)*(rows[j2].pole||1); } return s2; }
   if(r.kind==="net"){ var start=0; for(var k=i-1;k>=0;k--){ if(rows[k].kind==="net"){ start=k+1; break; } } var s3=0; for(var j3=start;j3<i;j3++){ if(rows[j3].kind==="line" && !rows[j3].noTotal) s3+=lineVal(rows[j3],field)*(rows[j3].pole||1); } return s3; }
+  // Total of selected lines: sum the displayed amounts of whichever rows the user picked (by id). Signs carry from each line's own value.
+  if(r.kind==="picktot"){ var pk=r.picks||[], sp=0; for(var jp=0;jp<rows.length;jp++){ if(jp===i||rows[jp].kind==="picktot") continue; if(pk.indexOf(rowKey(rows[jp]))>=0||pk.indexOf(rows[jp].id)>=0){ var pv2=amt(rows,jp,field); if(pv2!=null) sp+=pv2; } } return sp; }
   return null;
 }
 function markRoundTarget(){
@@ -314,8 +331,12 @@ function buildFromLibreWP(data){
   state.srcAccounts=accts;
   bal=buildBalanceRows(accts);
 
-  state.statements={income:inc,balance:bal};
-  state.reportText=defaultReport();
+  // Keep the user's manual layout rows (custom totals, spacers) across a re-import so a design built for one year carries to the next.
+  var _old=state.statements||{};
+  var _keep=hasManual(_old.income)||hasManual(_old.balance);
+  if(_keep) _keep=confirm("Keep your layout customizations (custom totals and spacer lines) from the current statements? Click OK to carry your design forward with the new figures, or Cancel to rebuild the standard layout.");
+  state.statements={income:_keep?mergeManual(_old.income,inc):inc, balance:_keep?mergeManual(_old.balance,bal):bal};
+  if(!state.reportText) state.reportText=defaultReport();
 }
 function buildBalanceRows(accts){
   var baccts=presentedAccounts(accts);
@@ -367,7 +388,7 @@ function buildBalanceRows(accts){
   };
   return bal;
 }
-function rebuildBalance(){ if(state.srcAccounts) state.statements.balance=buildBalanceRows(state.srcAccounts); }
+function rebuildBalance(){ if(state.srcAccounts){ var nb=buildBalanceRows(state.srcAccounts); state.statements.balance=mergeManual(state.statements.balance,nb); } }
 
 /* ---------- rendering ---------- */
 var view=document.getElementById("view");
@@ -504,12 +525,12 @@ function applyLetterhead(){
 }
 
 /* ----- edit a statement ----- */
-var KINDS=[["line","Line"],["head","Heading"],["sub","Subtotal (section)"],["run","Running total"],["net","Balance total"],["spacer","Spacer"]];
+var KINDS=[["line","Line"],["head","Heading"],["sub","Subtotal (section)"],["run","Running total"],["net","Balance total"],["picktot","Total of selected lines"],["spacer","Spacer"]];
 function renderEdit(kind){
   var rows=state.statements[kind]||(state.statements[kind]=[]);
   var title=kind==="income"?"Statement 1 — Income &amp; Retained Earnings":"Statement 2 — Balance Sheet";
   var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>'+title+'</h2><div class="noprint"><button class="btn sm" id="addRow">+ Add row</button> <button class="btn sm" id="addSpacer">+ Add spacer</button></div></div>';
-  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Toggle bold, $, and the underline rule per row. Negatives show in parentheses. To add vertical space in the statement, click <b>+ Add spacer</b> (adds one at the bottom) or the <b>+ sp</b> button on any row to insert a spacer right below it. Set how tall each spacer is with the <b>Space</b> size menu on that row (Tiny through Huge) — handy for opening up a gap, say between the retained-earnings beginning and the dividends line.</div>';
+  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. <b>Total of selected lines</b> lets you pick exactly which lines to add together (for example, Net income plus beginning retained earnings, to show a subtotal before dividends). Toggle bold, $, and the underline rule per row. Negatives show in parentheses. To add vertical space in the statement, click <b>+ Add spacer</b> (adds one at the bottom) or the <b>+ sp</b> button on any row to insert a spacer right below it. Set how tall each spacer is with the <b>Space</b> size menu on that row (Tiny through Huge) — handy for opening up a gap, say between the retained-earnings beginning and the dividends line.</div>';
   if(kind==="income"){
     var tgt=markRoundTarget(), rcap=(state.roundAdj&&state.roundAdj.targetCap)||"";
     var lineRows=rows.filter(function(r){return r.kind==="line" && (r.caption||"").trim();});
@@ -554,9 +575,14 @@ function renderEdit(kind){
       opt+='<select class="rule" style="font-size:11px"><option value="none"'+(!r.rule||r.rule==="none"?" selected":"")+'>no rule</option><option value="single"'+(r.rule==="single"?" selected":"")+'>single</option><option value="double"'+(r.rule==="double"?" selected":"")+'>double</option><option value="under"'+(r.rule==="under"?" selected":"")+'>under</option></select>';
       var uvv=(r.under===true?"single":(r.under||"none")); opt+=' <select class="under" style="font-size:11px" title="underline below the number"><option value="none"'+(uvv==="none"?" selected":"")+'>no under</option><option value="single"'+(uvv==="single"?" selected":"")+'>under</option><option value="double"'+(uvv==="double"?" selected":"")+'>under ×2</option></select>';
     }
+    if(r.kind==="picktot"){
+      var pk=r.picks||[];
+      var copts=rows.map(function(rr,ri){ if(ri===idx||["line","sub","run","net"].indexOf(rr.kind)<0) return ""; var lab=(rr.caption||"").trim()||rr.role||"(line)"; if(lab.length>36)lab=lab.slice(0,35)+"\u2026"; var kk=rowKey(rr); var seld=(pk.indexOf(kk)>=0||pk.indexOf(rr.id)>=0); return '<option value="'+esc(kk)+'"'+(seld?" selected":"")+'>'+esc(lab)+'</option>'; }).join('');
+      opt+='<div style="margin-top:4px"><span class="muted" style="font-size:10px;display:block">Lines to total (Ctrl/\u2318-click to pick several):</span><select class="picks" multiple size="5" style="font-size:11px;min-width:190px">'+copts+'</select></div>';
+    }
     tr.innerHTML='<td>'+ksel+'</td><td>'+cap+'</td>'+amtCells+'<td>'+opt+'</td>'+
       '<td class="noprint" style="white-space:nowrap"><button class="btn ghost sm" data-up>&uarr;</button><button class="btn ghost sm" data-dn>&darr;</button><button class="btn ghost sm" data-insp title="Insert a blank spacer line below">+ sp</button><button class="btn ghost sm" data-x>&times;</button></td>';
-    tr.querySelector(".k").onchange=function(e){ r.kind=e.target.value; if(r.kind==="line"){ if(r.cur==null)r.cur=0; if(r.pri==null)r.pri=0; if(r.pole==null)r.pole=1; } render(); };
+    tr.querySelector(".k").onchange=function(e){ r.kind=e.target.value; if(r.kind==="line"){ if(r.cur==null)r.cur=0; if(r.pri==null)r.pri=0; if(r.pole==null)r.pole=1; } if(r.kind==="picktot"){ if(!r.picks)r.picks=[]; if(r.bold==null)r.bold=true; if(!r.caption)r.caption="Total"; r.manual=true; } render(); };
     var cap0=tr.querySelector(".cap"); if(cap0)cap0.onchange=function(e){ r.caption=e.target.value; persist(); };
     var cur0=tr.querySelector(".cur"); if(cur0)cur0.onchange=function(e){ r.cur=num(e.target.value); render(); };
     var pri0=tr.querySelector(".pri"); if(pri0)pri0.onchange=function(e){ r.pri=num(e.target.value); render(); };
@@ -568,14 +594,15 @@ function renderEdit(kind){
     var ru=tr.querySelector(".rule"); if(ru)ru.onchange=function(e){ r.rule=e.target.value; render(); };
     var un=tr.querySelector(".under"); if(un)un.onchange=function(e){ r.under=(e.target.value==="none"?false:e.target.value); render(); };
     var sph=tr.querySelector(".sph"); if(sph)sph.onchange=function(e){ r.h=parseInt(e.target.value,10); render(); };
+    var pks=tr.querySelector(".picks"); if(pks)pks.onchange=function(){ r.picks=Array.prototype.filter.call(pks.options,function(o){return o.selected;}).map(function(o){return o.value;}); r.manual=true; render(); };
     tr.querySelector("[data-up]").onclick=function(){ if(idx>0){ rows.splice(idx-1,0,rows.splice(idx,1)[0]); render(); } };
     tr.querySelector("[data-dn]").onclick=function(){ if(idx<rows.length-1){ rows.splice(idx+1,0,rows.splice(idx,1)[0]); render(); } };
-    tr.querySelector("[data-insp]").onclick=function(){ rows.splice(idx+1,0,{id:uid(),kind:"spacer",h:18}); render(); };
+    tr.querySelector("[data-insp]").onclick=function(){ rows.splice(idx+1,0,{id:uid(),kind:"spacer",h:18,manual:true}); render(); };
     tr.querySelector("[data-x]").onclick=function(){ rows.splice(idx,1); render(); };
     body.appendChild(tr);
   });
-  document.getElementById("addRow").onclick=function(){ rows.push({id:uid(),kind:"line",caption:"New line",cur:0,pri:0,pole:1,indent:1}); render(); };
-  document.getElementById("addSpacer").onclick=function(){ rows.push({id:uid(),kind:"spacer",h:18}); render(); };
+  document.getElementById("addRow").onclick=function(){ rows.push({id:uid(),kind:"line",caption:"New line",cur:0,pri:0,pole:1,indent:1,manual:true}); render(); };
+  document.getElementById("addSpacer").onclick=function(){ rows.push({id:uid(),kind:"spacer",h:18,manual:true}); render(); };
 }
 
 /* ----- presentation reclassifications ----- */
