@@ -441,6 +441,7 @@ function renderStmtSheet(kind,snum,title,line3){
     if(r.kind==="spacer"){ var sph=(r.h!=null?r.h:9); var nc=comp?6:3; h+='<tr class="sp"><td colspan="'+nc+'" style="padding:0;border:0"><div style="height:'+sph+'px;line-height:'+sph+'px;font-size:1px">&nbsp;</div></td></tr>'; return; }
     if(r.kind==="head"){ h+='<tr><td class="c1 '+(r.center?"ctr":"b")+'"'+(comp?' colspan="6"':' colspan="3"')+'>'+esc(r.caption||"")+'</td></tr>'; return; }
     var cv=amt(rows,i,"cur"), pv=amt(rows,i,"pri");
+    if(state.hideZeros && r.kind==="line" && Math.abs(Math.round((cv||0)*100))<1 && Math.abs(Math.round((pv||0)*100))<1) return;
     var capcls="c1"+(r.indent?(" ind"+r.indent):"")+(r.bold?" b":"");
     var uv=(r.under===true?"single":(r.under||"")); if(!uv&&r.rule==="under")uv="single";
     var ub=(uv==="double"?" u-double":(uv==="single"?" u-single":""));
@@ -581,6 +582,7 @@ function renderEdit(kind){
       opt='';
       if(r.kind==="line") opt+='<label style="font-size:11px" title="pole"><select class="pole"><option value="1"'+((r.pole||1)>=0?" selected":"")+'>+</option><option value="-1"'+((r.pole||1)<0?" selected":"")+'>−</option></select></label> ';
       opt+='<label style="font-size:11px"><input type="checkbox" class="bold"'+(r.bold?" checked":"")+'> B</label> ';
+      if(r.bold) opt+='<label style="font-size:11px" title="also bold the number"><input type="checkbox" class="bnum"'+((r.bnum!==false)?" checked":"")+'> #</label> ';
       opt+='<label style="font-size:11px"><input type="checkbox" class="dollar"'+(r.dollar?" checked":"")+'> $</label> ';
       if(r.kind==="line"||r.kind==="picktot") opt+='<label style="font-size:11px"><input type="checkbox" class="ind"'+(r.indent?" checked":"")+'> indent</label> ';
       opt+='<select class="rule" style="font-size:11px"><option value="none"'+(!r.rule||r.rule==="none"?" selected":"")+'>no rule</option><option value="single"'+(r.rule==="single"?" selected":"")+'>single</option><option value="double"'+(r.rule==="double"?" selected":"")+'>double</option><option value="under"'+(r.rule==="under"?" selected":"")+'>under</option></select>';
@@ -601,6 +603,7 @@ function renderEdit(kind){
     var pri0=tr.querySelector(".pri"); if(pri0)pri0.onchange=function(e){ r.pri=num(e.target.value); render(); };
     var po=tr.querySelector(".pole"); if(po)po.onchange=function(e){ r.pole=parseInt(e.target.value,10); render(); };
     var bd=tr.querySelector(".bold"); if(bd)bd.onchange=function(e){ r.bold=e.target.checked; render(); };
+    var bn=tr.querySelector(".bnum"); if(bn)bn.onchange=function(e){ r.bnum=e.target.checked; render(); };
     var dl=tr.querySelector(".dollar"); if(dl)dl.onchange=function(e){ r.dollar=e.target.checked; render(); };
     var ind=tr.querySelector(".ind"); if(ind)ind.onchange=function(e){ r.indent=e.target.checked?1:0; render(); };
     var ctr=tr.querySelector(".ctr"); if(ctr)ctr.onchange=function(e){ r.center=e.target.checked; render(); };
@@ -665,7 +668,7 @@ function renderReport(){
   h+='<div class="fld" style="flex:1;min-width:140px"><label>Place / date line</label><input id="r_place" style="width:100%" value="'+esc(state.place||"")+'" placeholder="City, Province"></div>';
   h+='</div>';
   h+='<div class="fld"><label>Compilation engagement report text</label><textarea id="r_text" style="min-height:260px">'+esc(state.reportText||defaultReport())+'</textarea></div>';
-  h+='<div class="row" style="margin-top:10px"><button class="btn sm" id="r_reset">Reset to standard CSRS 4200 wording</button><label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-left:12px"><input type="checkbox" id="r_comp"'+(state.comparatives?" checked":"")+'> Show prior-year comparison column</label></div>';
+  h+='<div class="row" style="margin-top:10px;align-items:center"><button class="btn sm" id="r_reset">Reset to standard CSRS 4200 wording</button><label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-left:12px"><input type="checkbox" id="r_comp"'+(state.comparatives?" checked":"")+'> Show prior-year comparison column</label><label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-left:12px"><input type="checkbox" id="r_hz"'+(state.hideZeros?" checked":"")+'> Hide lines that are zero in both years</label></div>';
   h+='</div>';
   h+='<div class="panel" style="margin-top:14px"><h2>Letterhead (header &amp; footer)</h2><div class="hint">Add a header and/or footer image — they appear at the top and bottom of the compilation report page (the cover and statements are left plain), on screen and when you print or save to PDF. Set it once; the images are saved with your file. Wide banner images work best (e.g. an exported letterhead); PNG or JPG, under 2 MB.</div>';
   h+='<label style="font-size:12.5px;display:flex;align-items:center;gap:6px;margin-bottom:14px"><input type="checkbox" id="lh_on"'+((state.showLetterhead!==false)?" checked":"")+'> Show the header &amp; footer on the compilation report page</label>';
@@ -680,6 +683,7 @@ function renderReport(){
   document.getElementById("r_text").onchange=function(e){ state.reportText=e.target.value; persist(); };
   document.getElementById("r_reset").onclick=function(){ if(confirm("Reset the report text to the standard CSRS 4200 wording?")){ state.reportText=defaultReport(); render(); } };
   document.getElementById("r_comp").onchange=function(e){ state.comparatives=e.target.checked; persist(); };
+  var _hz=document.getElementById("r_hz"); if(_hz)_hz.onchange=function(e){ state.hideZeros=e.target.checked; persist(); };
   var lhOn=document.getElementById("lh_on"); if(lhOn)lhOn.onchange=function(e){ state.showLetterhead=e.target.checked; persist(); };
   var hUp=document.getElementById("lh_hUp"); if(hUp)hUp.onclick=function(){ pickLetterhead("header"); };
   var fUp=document.getElementById("lh_fUp"); if(fUp)fUp.onclick=function(){ pickLetterhead("footer"); };
