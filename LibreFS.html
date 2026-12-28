@@ -222,7 +222,7 @@ function amt(rows,i,field){
   if(r.kind==="run"){ var s2=0; for(var j2=0;j2<i;j2++){ if(rows[j2].kind==="line" && !rows[j2].noTotal) s2+=lineVal(rows[j2],field)*(rows[j2].pole||1); } return s2; }
   if(r.kind==="net"){ var start=0; for(var k=i-1;k>=0;k--){ if(rows[k].kind==="net"){ start=k+1; break; } } var s3=0; for(var j3=start;j3<i;j3++){ if(rows[j3].kind==="line" && !rows[j3].noTotal) s3+=lineVal(rows[j3],field)*(rows[j3].pole||1); } return s3; }
   // Total of selected lines: sum the displayed amounts of whichever rows the user picked (by id). Signs carry from each line's own value.
-  if(r.kind==="picktot"){ var refs=r.refs||[], pk=r.picks||[], sp=0; for(var jp=0;jp<rows.length;jp++){ if(jp===i||rows[jp].kind==="picktot") continue; var o=rows[jp]; var hit=(refs.length&&typeof o.ref==="number"&&refs.indexOf(o.ref)>=0)||(pk.length&&(pk.indexOf(rowKey(o))>=0||pk.indexOf(o.id)>=0)); if(hit){ var pv2=amt(rows,jp,field); if(pv2!=null) sp+=pv2; } } return sp; }
+  if(r.kind==="picktot"){ var refs=r.refs||[], pk=r.picks||[], sp=0; for(var jp=0;jp<rows.length;jp++){ if(jp===i||rows[jp].kind==="picktot") continue; var o=rows[jp]; var sign=0; if(refs.length&&typeof o.ref==="number"){ if(refs.indexOf(o.ref)>=0) sign=1; else if(refs.indexOf(-o.ref)>=0) sign=-1; } if(!sign && pk.length&&(pk.indexOf(rowKey(o))>=0||pk.indexOf(o.id)>=0)) sign=1; if(sign){ var pv2=amt(rows,jp,field); if(pv2!=null) sp+=pv2*sign; } } return sp; }
   return null;
 }
 function markRoundTarget(){
@@ -541,7 +541,7 @@ function renderEdit(kind){
   rows.forEach(function(r){ if(r.kind==="picktot" && (!r.refs||!r.refs.length) && r.picks && r.picks.length){ r.refs=r.picks.map(function(k){ var m=rows.filter(function(x){return (x.id===k||rowKey(x)===k)&&typeof x.ref==="number";})[0]; return m?m.ref:null; }).filter(function(v){return v!=null;}); } });
   var title=kind==="income"?"Statement 1 — Income &amp; Retained Earnings":"Statement 2 — Balance Sheet";
   var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>'+title+'</h2><div class="noprint"><button class="btn sm" id="addRow">+ Add row</button> <button class="btn sm" id="addSpacer">+ Add spacer</button></div></div>';
-  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Every line has a stable number in the <b>#</b> column; <b>Total of selected lines</b> adds up whichever lines you name — type their numbers (e.g. <i>3, 5</i>) in the row\u2019s <b>Total line #s</b> box. For example, total the Net income line and the beginning retained earnings line to show a subtotal before dividends. The numbers don\u2019t change when you insert rows or re-import next year, so your totals keep pointing at the right lines. Toggle bold, $, and the underline rule per row. Negatives show in parentheses. To add vertical space in the statement, click <b>+ Add spacer</b> (adds one at the bottom) or the <b>+ sp</b> button on any row to insert a spacer right below it. Set how tall each spacer is with the <b>Space</b> size menu on that row (Tiny through Huge) — handy for opening up a gap, say between the retained-earnings beginning and the dividends line.</div>';
+  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Every line has a stable number in the <b>#</b> column; <b>Total of selected lines</b> adds up whichever lines you name — type their numbers in the row\u2019s <b>Total line #s</b> box, putting a <b>minus</b> in front of any line to subtract it (e.g. <i>4, -5</i> for gross profit less expenses). For example, total the Net income line and the beginning retained earnings line to show a subtotal before dividends. The numbers don\u2019t change when you insert rows or re-import next year, so your totals keep pointing at the right lines. Toggle bold, $, and the underline rule per row. Negatives show in parentheses. To add vertical space in the statement, click <b>+ Add spacer</b> (adds one at the bottom) or the <b>+ sp</b> button on any row to insert a spacer right below it. Set how tall each spacer is with the <b>Space</b> size menu on that row (Tiny through Huge) — handy for opening up a gap, say between the retained-earnings beginning and the dividends line.</div>';
   if(kind==="income"){
     var tgt=markRoundTarget(), rcap=(state.roundAdj&&state.roundAdj.targetCap)||"";
     var lineRows=rows.filter(function(r){return r.kind==="line" && (r.caption||"").trim();});
@@ -588,8 +588,9 @@ function renderEdit(kind){
     }
     if(r.kind==="picktot"){
       var refsVal=(r.refs||[]).join(", ");
-      var resolved=(r.refs||[]).map(function(n){ var rr=rows.filter(function(x){return x.ref===n;})[0]; return rr?((rr.caption||"").trim()||rr.role||("#"+n)):("#"+n+"?"); });
-      opt+='<div style="margin-top:4px"><label style="font-size:11px;display:block">Total line #s <input class="prefs" value="'+esc(refsVal)+'" placeholder="e.g. 3, 5" style="width:92px"></label>'+(resolved.length?'<span class="muted" style="font-size:10px">= '+esc(resolved.join(" + "))+'</span>':'<span class="muted" style="font-size:10px">type the # of each line to add</span>')+'</div>';
+      var resolved=(r.refs||[]).map(function(n){ var an=Math.abs(n); var rr=rows.filter(function(x){return x.ref===an;})[0]; var cap=rr?((rr.caption||"").trim()||rr.role||("#"+an)):("#"+an+"?"); return (n<0?"\u2212 ":"+ ")+cap; });
+      var resStr=resolved.join(" ").replace(/^\+ /,"");
+      opt+='<div style="margin-top:4px"><label style="font-size:11px;display:block">Total line #s <input class="prefs" value="'+esc(refsVal)+'" placeholder="e.g. 4, -5" style="width:98px"></label>'+(resolved.length?'<span class="muted" style="font-size:10px">= '+esc(resStr)+'</span>':'<span class="muted" style="font-size:10px">line # to add, or -# to subtract</span>')+'</div>';
     }
     var refcell='<td class="muted" style="font-size:11px;text-align:center">'+((refableFS(r)&&typeof r.ref==="number")?("#"+r.ref):"")+'</td>';
     tr.innerHTML=refcell+'<td>'+ksel+'</td><td>'+cap+'</td>'+amtCells+'<td>'+opt+'</td>'+
@@ -606,7 +607,7 @@ function renderEdit(kind){
     var ru=tr.querySelector(".rule"); if(ru)ru.onchange=function(e){ r.rule=e.target.value; render(); };
     var un=tr.querySelector(".under"); if(un)un.onchange=function(e){ r.under=(e.target.value==="none"?false:e.target.value); render(); };
     var sph=tr.querySelector(".sph"); if(sph)sph.onchange=function(e){ r.h=parseInt(e.target.value,10); render(); };
-    var prf=tr.querySelector(".prefs"); if(prf)prf.onchange=function(e){ r.refs=String(e.target.value||"").split(/[^0-9]+/).filter(function(s){return s!=="";}).map(function(s){return parseInt(s,10);}); r.picks=null; r.manual=true; render(); };
+    var prf=tr.querySelector(".prefs"); if(prf)prf.onchange=function(e){ r.refs=(String(e.target.value||"").match(/-?\d+/g)||[]).map(function(s){return parseInt(s,10);}); r.picks=null; r.manual=true; render(); };
     tr.querySelector("[data-up]").onclick=function(){ if(idx>0){ rows.splice(idx-1,0,rows.splice(idx,1)[0]); render(); } };
     tr.querySelector("[data-dn]").onclick=function(){ if(idx<rows.length-1){ rows.splice(idx+1,0,rows.splice(idx,1)[0]); render(); } };
     tr.querySelector("[data-insp]").onclick=function(){ rows.splice(idx+1,0,{id:uid(),kind:"spacer",h:18,manual:true}); render(); };
