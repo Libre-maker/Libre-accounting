@@ -222,7 +222,7 @@ function amt(rows,i,field){
   if(r.kind==="run"){ var s2=0; for(var j2=0;j2<i;j2++){ if(rows[j2].kind==="line" && !rows[j2].noTotal) s2+=lineVal(rows[j2],field)*(rows[j2].pole||1); } return s2; }
   if(r.kind==="net"){ var start=0; for(var k=i-1;k>=0;k--){ if(rows[k].kind==="net"){ start=k+1; break; } } var s3=0; for(var j3=start;j3<i;j3++){ if(rows[j3].kind==="line" && !rows[j3].noTotal) s3+=lineVal(rows[j3],field)*(rows[j3].pole||1); } return s3; }
   // Total of selected lines: sum the displayed amounts of whichever rows the user picked (by id). Signs carry from each line's own value.
-  if(r.kind==="picktot"){ var refs=r.refs||[], pk=r.picks||[], sp=0; for(var jp=0;jp<rows.length;jp++){ if(jp===i||rows[jp].kind==="picktot") continue; var o=rows[jp]; var sign=0; if(refs.length&&typeof o.ref==="number"){ if(refs.indexOf(o.ref)>=0) sign=1; else if(refs.indexOf(-o.ref)>=0) sign=-1; } if(!sign && pk.length&&(pk.indexOf(rowKey(o))>=0||pk.indexOf(o.id)>=0)) sign=1; if(sign){ var pv2=amt(rows,jp,field); if(pv2!=null) sp+=pv2*sign; } } return sp; }
+  if(r.kind==="picktot"){ if(r._eval) return 0; r._eval=true; var refs=r.refs||[], pk=r.picks||[], sp=0; for(var jp=0;jp<rows.length;jp++){ if(jp===i) continue; var o=rows[jp]; var sign=0; if(refs.length&&typeof o.ref==="number"){ if(refs.indexOf(o.ref)>=0) sign=1; else if(refs.indexOf(-o.ref)>=0) sign=-1; } if(!sign && pk.length&&(pk.indexOf(rowKey(o))>=0||pk.indexOf(o.id)>=0)) sign=1; if(sign){ var pv2=amt(rows,jp,field); if(pv2!=null) sp+=pv2*sign; } } delete r._eval; return sp; }
   return null;
 }
 function markRoundTarget(){
