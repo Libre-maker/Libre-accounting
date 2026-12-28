@@ -409,7 +409,7 @@ function renderStmtSheet(kind,snum,title,line3){
   // year header
   h+='<tr class="yh"><td class="c1"></td><td class="dol"></td><td class="cn">'+esc(curYear())+'</td>'+(comp?'<td class="gap"></td><td class="dol"></td><td class="cn">'+esc(priYear())+'</td>':'')+'</tr>';
   rows.forEach(function(r,i){
-    if(r.kind==="spacer"){ var sph=(r.h!=null?r.h:9); var hs=' style="height:'+sph+'px;padding:0;line-height:0"'; h+='<tr class="sp"><td class="c1"'+hs+'></td><td class="dol"'+hs+'></td><td class="cn"'+hs+'></td>'+(comp?'<td class="gap"'+hs+'></td><td class="dol"'+hs+'></td><td class="cn"'+hs+'></td>':'')+'</tr>'; return; }
+    if(r.kind==="spacer"){ var sph=(r.h!=null?r.h:9); var nc=comp?6:3; h+='<tr class="sp"><td colspan="'+nc+'" style="padding:0;border:0"><div style="height:'+sph+'px;line-height:'+sph+'px;font-size:1px">&nbsp;</div></td></tr>'; return; }
     if(r.kind==="head"){ h+='<tr><td class="c1 '+(r.center?"ctr":"b")+'"'+(comp?' colspan="6"':' colspan="3"')+'>'+esc(r.caption||"")+'</td></tr>'; return; }
     var cv=amt(rows,i,"cur"), pv=amt(rows,i,"pri");
     var capcls="c1"+(r.indent?(" ind"+r.indent):"")+(r.bold?" b":"");
