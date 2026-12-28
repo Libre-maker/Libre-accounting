@@ -1086,12 +1086,21 @@ function renderLead(){
         var priorDiv=(pt.Dividends||0);
         priorREend=round2((-(pt["Retained earnings"]||0))+priorNI-priorDiv);
       }
-      var reDiff=round2(reCur-priorREend), closeCur=round2(reCur+ni), closePri=priorREend;
-      var reRow=function(label,sub,cur,pri,strong,chk){ return '<tr class="'+(strong?'grand':'subtot')+'"><td></td><td>'+esc(label)+(sub?' <span class="muted" style="font-weight:500;font-size:11px">'+sub+'</span>':'')+(chk?' '+chk:'')+'</td><td class="num">'+money(cur)+'</td><td></td><td class="num" style="color:var(--muted)">'+money(pri)+'</td><td></td><td></td></tr>'; };
-      var chk=anyPrior?(reDiff===0?'<span style="color:#1a7a3f;font-weight:600;font-size:11px">✔ agrees with the retained earnings balance</span>':'<span style="color:#c0392b;font-weight:600;font-size:11px">⚠ differs from the retained earnings balance by '+money(reDiff)+'</span>'):"";
-      reSummaryRows+=reRow("Total retained earnings","closing",closeCur,closePri,true,"");
-      reSummaryRows+=reRow("Net income","from the income statement",ni,priorNI,false,"");
-      reSummaryRows+=reRow("Prior year ending retained earnings","brought forward",priorREend,rePri,false,chk);
+      // Opening (beginning/unadjusted) balance of retained earnings — this is what was brought forward
+      // from last year's close. The roll-forward check compares THIS to the prior-year ending RE, so that
+      // current-year postings to retained earnings (e.g. a dividend booked to RE) don't trip a false warning.
+      var reBeg=0; state.accounts.forEach(function(a){ if((a.area||"")==="Retained earnings"){ reBeg+=num(a.unadj)*flip; } });
+      var reDiff=round2(reBeg-priorREend), closeCur=round2(reCur+ni), closePri=priorREend;
+      var reHL='background:#fef3c7;box-shadow:inset 0 0 0 2px #d0a215;border-radius:4px;font-weight:700;color:var(--ink)';
+      var reRow=function(label,sub,cur,pri,strong,chk,hlCur,hlPri){
+        var cs=hlCur?' style="'+reHL+'"':'';
+        var ps=hlPri?' style="'+reHL+'"':' style="color:var(--muted)"';
+        return '<tr class="'+(strong?'grand':'subtot')+'"><td></td><td>'+esc(label)+(sub?' <span class="muted" style="font-weight:500;font-size:11px">'+sub+'</span>':'')+(chk?' '+chk:'')+'</td><td class="num"'+cs+'>'+money(cur)+'</td><td></td><td class="num"'+ps+'>'+money(pri)+'</td><td></td><td></td></tr>';
+      };
+      var chk=anyPrior?(reDiff===0?'<span style="color:#1a7a3f;font-weight:600;font-size:11px">✔ matches the prior-year closing balance (highlighted)</span>':'<span style="color:#c0392b;font-weight:600;font-size:11px">⚠ differs from the prior-year closing balance (highlighted) by '+money(reDiff)+'</span>'):"";
+      reSummaryRows+=reRow("Total retained earnings","closing",closeCur,closePri,true,"",false,anyPrior);
+      reSummaryRows+=reRow("Net income","from the income statement",ni,priorNI,false,"",false,false);
+      reSummaryRows+=reRow("Retained earnings brought forward","opening balance this year",reBeg,rePri,false,chk,anyPrior,false);
     }
     var vgroups=sec.order.map(function(g){ var lst=sec.groups[g]; return {g:g, list:lst, vlist:(ar==="Retained earnings")?lst:lst.filter(showInLead)}; });
     var lastRenderedIdx=-1;
