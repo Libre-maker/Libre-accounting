@@ -353,25 +353,25 @@ function buildBalanceRows(accts){
   bal.push(R({kind:"head",caption:"ASSETS",center:true}));
   var curA=groupsForAreas(baccts,CUR_A), ncA=groupsForAreas(baccts,NC_A);
   bal.push(R({kind:"head",caption:"CURRENT ASSETS"}));
-  curA.forEach(function(g,idx){ bal.push(R({kind:"line",caption:g,cur:sumGroupAreas(baccts,CUR_A,g,"ending"),pri:sumGroupAreas(baccts,CUR_A,g,"prior"),pole:1,indent:1,dollar:idx===0})); });
+  curA.forEach(function(g,idx){ bal.push(R({kind:"line",caption:g,cur:sumGroupAreas(baccts,CUR_A,g,"ending"),pri:sumGroupAreas(baccts,CUR_A,g,"prior"),pole:1,indent:1,dollar:idx===0,src:"A1|"+g})); });
   if(ncA.length){
     bal.push(R({kind:"sub",caption:"Total current assets",rule:"single"}));
     bal.push(R({kind:"spacer"}));
-    ncA.forEach(function(g){ bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:sumGroupAreas(baccts,NC_A,g,"ending"),pri:sumGroupAreas(baccts,NC_A,g,"prior"),pole:1,indent:0,bold:true,bnum:false})); });
+    ncA.forEach(function(g){ bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:sumGroupAreas(baccts,NC_A,g,"ending"),pri:sumGroupAreas(baccts,NC_A,g,"prior"),pole:1,indent:0,bold:true,bnum:false,src:"A2|"+g})); });
   }
   bal.push(R({kind:"net",caption:"TOTAL ASSETS",bold:true,dollar:true,rule:"double",under:"double",role:"totalAssets"}));
   bal.push(R({kind:"spacer"}));
   bal.push(R({kind:"head",caption:"LIABILITIES",center:true}));
   var curL=groupsForAreas(baccts,CUR_L), ncL=groupsForAreas(baccts,NC_L);
   bal.push(R({kind:"head",caption:"CURRENT LIABILITIES"}));
-  curL.forEach(function(g,idx){ bal.push(R({kind:"line",caption:g,cur:-sumGroupAreas(baccts,CUR_L,g,"ending"),pri:-sumGroupAreas(baccts,CUR_L,g,"prior"),pole:1,indent:1,dollar:idx===0})); });
+  curL.forEach(function(g,idx){ bal.push(R({kind:"line",caption:g,cur:-sumGroupAreas(baccts,CUR_L,g,"ending"),pri:-sumGroupAreas(baccts,CUR_L,g,"prior"),pole:1,indent:1,dollar:idx===0,src:"L1|"+g})); });
   if(ncL.length){
     bal.push(R({kind:"sub",caption:"Total current liabilities",rule:"single"}));
     bal.push(R({kind:"spacer"}));
-    ncL.forEach(function(g){ bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:-sumGroupAreas(baccts,NC_L,g,"ending"),pri:-sumGroupAreas(baccts,NC_L,g,"prior"),pole:1,indent:0,bold:true,bnum:false})); });
+    ncL.forEach(function(g){ bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:-sumGroupAreas(baccts,NC_L,g,"ending"),pri:-sumGroupAreas(baccts,NC_L,g,"prior"),pole:1,indent:0,bold:true,bnum:false,src:"L2|"+g})); });
     // long-term debt present → carry a Total liabilities subtotal (current + long-term) above equity
     var _tlCur=-sumAreas(baccts,CUR_L.concat(NC_L),"ending"), _tlPri=-sumAreas(baccts,CUR_L.concat(NC_L),"prior");
-    bal.push(R({kind:"line",caption:"TOTAL LIABILITIES",cur:_tlCur,pri:_tlPri,pole:1,bold:true,rule:"single",noTotal:true}));
+    bal.push(R({kind:"line",caption:"TOTAL LIABILITIES",cur:_tlCur,pri:_tlPri,pole:1,bold:true,rule:"single",noTotal:true,src:"totliab"}));
   } else {
     bal.push(R({kind:"sub",caption:"",rule:"single"}));
   }
@@ -382,11 +382,11 @@ function buildBalanceRows(accts){
   // capital stock groups (in trial-balance order)
   var capAccts=accts.filter(function(a){return eqKindFS(a)==="cap";}), capG=[], capSeen={};
   capAccts.forEach(function(a){ var g=a.group||a.name||"(Ungrouped)"; if(!capSeen[g]){capSeen[g]=1;capG.push(g);} });
-  capG.forEach(function(g){ var cur=0,pri=0; capAccts.forEach(function(a){ if((a.group||a.name||"(Ungrouped)")===g){ cur+=-num(a.ending); pri+=-num(a.prior); } }); bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:cur,pri:pri,pole:1,indent:0,bold:true,bnum:false})); });
+  capG.forEach(function(g){ var cur=0,pri=0; capAccts.forEach(function(a){ if((a.group||a.name||"(Ungrouped)")===g){ cur+=-num(a.ending); pri+=-num(a.prior); } }); bal.push(R({kind:"line",caption:String(g).toUpperCase(),cur:cur,pri:pri,pole:1,indent:0,bold:true,bnum:false,src:"cap|"+g})); });
   // retained earnings — one line; net income hard-linked by area, dividends (contra-equity) folded in
   var reAccts=accts.filter(function(a){return eqKindFS(a)==="re"||eqKindFS(a)==="div";}), reCur=netIncome, rePri=netIncomePri;
   reAccts.forEach(function(a){ reCur+=-num(a.ending); rePri+=-num(a.prior); });
-  bal.push(R({kind:"line",caption:"RETAINED EARNINGS (DEFICIT)",cur:reCur,pri:rePri,pole:1,indent:0,bold:true,bnum:false}));
+  bal.push(R({kind:"line",caption:"RETAINED EARNINGS (DEFICIT)",cur:reCur,pri:rePri,pole:1,indent:0,bold:true,bnum:false,src:"re"}));
   bal.push(R({kind:"sub",caption:"",rule:"single"}));
   bal.push(R({kind:"net",caption:"TOTAL LIABILITIES AND EQUITY",bold:true,dollar:true,rule:"double",under:"double",role:"totalLE"}));
   state.src={
@@ -395,12 +395,33 @@ function buildBalanceRows(accts){
   };
   return bal;
 }
-function rebuildBalance(){ if(state.srcAccounts){ var nb=buildBalanceRows(state.srcAccounts); state.statements.balance=mergeManual(state.statements.balance,nb); } }
+// For files whose balance rows predate the source tags, back-fill src by aligning them (in order) with a fresh build,
+// so later rebuilds can preserve the user's edits — including renamed captions.
+function primeBalanceSrc(){
+  if(!state.srcAccounts || !state.statements || !state.statements.balance) return;
+  var old=state.statements.balance;
+  if(!old.some(function(r){return !r.manual && r.kind==="line" && r.src==null;})) return;
+  var fresh=buildBalanceRows(state.srcAccounts), fi=0;
+  old.forEach(function(r){ if(r.manual||r.kind!=="line") return; while(fi<fresh.length && fresh[fi].kind!=="line") fi++; if(fi<fresh.length){ if(r.src==null) r.src=fresh[fi].src; fi++; } });
+}
+function rebuildBalance(){
+  if(!state.srcAccounts) return;
+  var old=state.statements.balance||[];
+  var nb=buildBalanceRows(state.srcAccounts);
+  // Overlay the user's edits (captions, bold, rules, indent, $) from the old rows onto the rebuilt ones,
+  // matched by stable source identity (so a reclassification only changes what it moves, not your layout).
+  var oldBySrc={}, oldByKey={};
+  old.forEach(function(r){ if(r.manual) return; if(r.src!=null && !(r.src in oldBySrc)) oldBySrc[r.src]=r; var k=rowKey(r); if(!(k in oldByKey)) oldByKey[k]=r; });
+  nb.forEach(function(r){ var o=(r.src!=null&&oldBySrc[r.src])||oldByKey[rowKey(r)]; if(o){ ["caption","bold","bnum","indent","rule","under","dollar"].forEach(function(f){ if(o[f]!==undefined) r[f]=o[f]; }); } });
+  state.statements.balance=mergeManual(old,nb);
+  carryRefs(state.statements.balance,old); ensureRefs(state.statements.balance);
+}
 
 /* ---------- rendering ---------- */
 var view=document.getElementById("view");
 function render(){
   if(!state.roundAdj) state.roundAdj={cur:0,pri:0,targetCap:""};
+  primeBalanceSrc();
   markRoundTarget();
   (function(){ var e=(state.entity||"").trim(), yr=(/^\d{4}-\d{2}-\d{2}$/.test(state.yearEnd||"")?(state.yearEnd||"").slice(0,4):""); document.title = e ? (e+(yr?" "+yr:"")+" — LibreFS") : "LibreFS"; })();
   document.getElementById("entity").value=state.entity||"";
