@@ -409,7 +409,7 @@ function renderStmtSheet(kind,snum,title,line3){
   // year header
   h+='<tr class="yh"><td class="c1"></td><td class="dol"></td><td class="cn">'+esc(curYear())+'</td>'+(comp?'<td class="gap"></td><td class="dol"></td><td class="cn">'+esc(priYear())+'</td>':'')+'</tr>';
   rows.forEach(function(r,i){
-    if(r.kind==="spacer"){ h+='<tr class="sp"><td class="c1"></td><td class="dol"></td><td class="cn"></td>'+(comp?'<td class="gap"></td><td class="dol"></td><td class="cn"></td>':'')+'</tr>'; return; }
+    if(r.kind==="spacer"){ var sph=(r.h!=null?r.h:9); var hs=' style="height:'+sph+'px;padding:0;line-height:0"'; h+='<tr class="sp"><td class="c1"'+hs+'></td><td class="dol"'+hs+'></td><td class="cn"'+hs+'></td>'+(comp?'<td class="gap"'+hs+'></td><td class="dol"'+hs+'></td><td class="cn"'+hs+'></td>':'')+'</tr>'; return; }
     if(r.kind==="head"){ h+='<tr><td class="c1 '+(r.center?"ctr":"b")+'"'+(comp?' colspan="6"':' colspan="3"')+'>'+esc(r.caption||"")+'</td></tr>'; return; }
     var cv=amt(rows,i,"cur"), pv=amt(rows,i,"pri");
     var capcls="c1"+(r.indent?(" ind"+r.indent):"")+(r.bold?" b":"");
@@ -509,7 +509,7 @@ function renderEdit(kind){
   var rows=state.statements[kind]||(state.statements[kind]=[]);
   var title=kind==="income"?"Statement 1 — Income &amp; Retained Earnings":"Statement 2 — Balance Sheet";
   var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>'+title+'</h2><div class="noprint"><button class="btn sm" id="addRow">+ Add row</button> <button class="btn sm" id="addSpacer">+ Add spacer</button></div></div>';
-  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Toggle bold, $, and the underline rule per row. Negatives show in parentheses. To add blank space, click <b>+ Add spacer</b> (adds one at the bottom) or the <b>+ sp</b> button on any row to insert a blank line right below it; you can also set any row\u2019s <b>Type</b> to <i>Spacer</i>.</div>';
+  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Toggle bold, $, and the underline rule per row. Negatives show in parentheses. To add vertical space in the statement, click <b>+ Add spacer</b> (adds one at the bottom) or the <b>+ sp</b> button on any row to insert a spacer right below it. Set how tall each spacer is with the <b>Space</b> size menu on that row (Tiny through Huge) — handy for opening up a gap, say between the retained-earnings beginning and the dividends line.</div>';
   if(kind==="income"){
     var tgt=markRoundTarget(), rcap=(state.roundAdj&&state.roundAdj.targetCap)||"";
     var lineRows=rows.filter(function(r){return r.kind==="line" && (r.caption||"").trim();});
@@ -543,7 +543,7 @@ function renderEdit(kind){
       var cv=amt(rows,idx,"cur"), pv=amt(rows,idx,"pri");
       amtCells='<td class="num muted">'+(cv==null?"":money(cv))+'</td><td class="num muted">'+(pv==null?"":money(pv))+'</td>';
     }
-    if(r.kind==="spacer"){ opt='<span class="muted">&mdash;</span>'; }
+    if(r.kind==="spacer"){ var SPH=[[4,"Tiny"],[9,"Small"],[18,"Medium"],[30,"Large"],[48,"Extra large"],[72,"Huge"]]; var curh=(r.h!=null?r.h:9); opt='<label style="font-size:11px">Space <select class="sph">'+SPH.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===curh?" selected":"")+'>'+s[1]+'</option>';}).join('')+(SPH.some(function(s){return s[0]===curh;})?"":'<option value="'+curh+'" selected>'+curh+'px</option>')+'</select></label>'; }
     else if(r.kind==="head"){ opt='<label style="font-size:11px"><input type="checkbox" class="ctr"'+(r.center?" checked":"")+'> center</label>'; }
     else {
       opt='';
@@ -567,14 +567,15 @@ function renderEdit(kind){
     var ctr=tr.querySelector(".ctr"); if(ctr)ctr.onchange=function(e){ r.center=e.target.checked; render(); };
     var ru=tr.querySelector(".rule"); if(ru)ru.onchange=function(e){ r.rule=e.target.value; render(); };
     var un=tr.querySelector(".under"); if(un)un.onchange=function(e){ r.under=(e.target.value==="none"?false:e.target.value); render(); };
+    var sph=tr.querySelector(".sph"); if(sph)sph.onchange=function(e){ r.h=parseInt(e.target.value,10); render(); };
     tr.querySelector("[data-up]").onclick=function(){ if(idx>0){ rows.splice(idx-1,0,rows.splice(idx,1)[0]); render(); } };
     tr.querySelector("[data-dn]").onclick=function(){ if(idx<rows.length-1){ rows.splice(idx+1,0,rows.splice(idx,1)[0]); render(); } };
-    tr.querySelector("[data-insp]").onclick=function(){ rows.splice(idx+1,0,{id:uid(),kind:"spacer"}); render(); };
+    tr.querySelector("[data-insp]").onclick=function(){ rows.splice(idx+1,0,{id:uid(),kind:"spacer",h:18}); render(); };
     tr.querySelector("[data-x]").onclick=function(){ rows.splice(idx,1); render(); };
     body.appendChild(tr);
   });
   document.getElementById("addRow").onclick=function(){ rows.push({id:uid(),kind:"line",caption:"New line",cur:0,pri:0,pole:1,indent:1}); render(); };
-  document.getElementById("addSpacer").onclick=function(){ rows.push({id:uid(),kind:"spacer"}); render(); };
+  document.getElementById("addSpacer").onclick=function(){ rows.push({id:uid(),kind:"spacer",h:18}); render(); };
 }
 
 /* ----- presentation reclassifications ----- */
