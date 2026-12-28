@@ -508,8 +508,8 @@ var KINDS=[["line","Line"],["head","Heading"],["sub","Subtotal (section)"],["run
 function renderEdit(kind){
   var rows=state.statements[kind]||(state.statements[kind]=[]);
   var title=kind==="income"?"Statement 1 — Income &amp; Retained Earnings":"Statement 2 — Balance Sheet";
-  var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>'+title+'</h2><div class="noprint"><button class="btn sm" id="addRow">+ Add row</button></div></div>';
-  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Toggle bold, $, and the underline rule per row. Negatives show in parentheses.</div>';
+  var h='<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>'+title+'</h2><div class="noprint"><button class="btn sm" id="addRow">+ Add row</button> <button class="btn sm" id="addSpacer">+ Add spacer</button></div></div>';
+  h+='<div class="hint">Amounts you type are the figures shown. <b>Pole</b> sets how a line affects running/balance totals (+ adds, − subtracts). Subtotals sum the lines in the section above; running totals accumulate from the top; balance totals sum each block between balance-total rows. Toggle bold, $, and the underline rule per row. Negatives show in parentheses. To add blank space, click <b>+ Add spacer</b> (adds one at the bottom) or the <b>+ sp</b> button on any row to insert a blank line right below it; you can also set any row\u2019s <b>Type</b> to <i>Spacer</i>.</div>';
   if(kind==="income"){
     var tgt=markRoundTarget(), rcap=(state.roundAdj&&state.roundAdj.targetCap)||"";
     var lineRows=rows.filter(function(r){return r.kind==="line" && (r.caption||"").trim();});
@@ -523,7 +523,7 @@ function renderEdit(kind){
     h+='<div class="fld"><label>Prior year</label><input id="raPri" class="num" style="width:110px" value="'+esc(state.roundAdj&&state.roundAdj.pri?state.roundAdj.pri:"")+'" placeholder="0"></div>';
     h+='</div></div>';
   }
-  h+='<div style="overflow:auto"><table><thead><tr><th style="width:120px">Type</th><th>Caption</th><th class="num" style="width:110px">Current</th><th class="num" style="width:110px">Prior</th><th style="width:150px">Options</th><th class="noprint" style="width:120px"></th></tr></thead><tbody id="eb"></tbody></table></div>';
+  h+='<div style="overflow:auto"><table><thead><tr><th style="width:120px">Type</th><th>Caption</th><th class="num" style="width:110px">Current</th><th class="num" style="width:110px">Prior</th><th style="width:150px">Options</th><th class="noprint" style="width:160px"></th></tr></thead><tbody id="eb"></tbody></table></div>';
   h+='</div>';
   view.innerHTML=h;
   if(kind==="income"){
@@ -555,7 +555,7 @@ function renderEdit(kind){
       var uvv=(r.under===true?"single":(r.under||"none")); opt+=' <select class="under" style="font-size:11px" title="underline below the number"><option value="none"'+(uvv==="none"?" selected":"")+'>no under</option><option value="single"'+(uvv==="single"?" selected":"")+'>under</option><option value="double"'+(uvv==="double"?" selected":"")+'>under ×2</option></select>';
     }
     tr.innerHTML='<td>'+ksel+'</td><td>'+cap+'</td>'+amtCells+'<td>'+opt+'</td>'+
-      '<td class="noprint" style="white-space:nowrap"><button class="btn ghost sm" data-up>&uarr;</button><button class="btn ghost sm" data-dn>&darr;</button><button class="btn ghost sm" data-x>&times;</button></td>';
+      '<td class="noprint" style="white-space:nowrap"><button class="btn ghost sm" data-up>&uarr;</button><button class="btn ghost sm" data-dn>&darr;</button><button class="btn ghost sm" data-insp title="Insert a blank spacer line below">+ sp</button><button class="btn ghost sm" data-x>&times;</button></td>';
     tr.querySelector(".k").onchange=function(e){ r.kind=e.target.value; if(r.kind==="line"){ if(r.cur==null)r.cur=0; if(r.pri==null)r.pri=0; if(r.pole==null)r.pole=1; } render(); };
     var cap0=tr.querySelector(".cap"); if(cap0)cap0.onchange=function(e){ r.caption=e.target.value; persist(); };
     var cur0=tr.querySelector(".cur"); if(cur0)cur0.onchange=function(e){ r.cur=num(e.target.value); render(); };
@@ -569,10 +569,12 @@ function renderEdit(kind){
     var un=tr.querySelector(".under"); if(un)un.onchange=function(e){ r.under=(e.target.value==="none"?false:e.target.value); render(); };
     tr.querySelector("[data-up]").onclick=function(){ if(idx>0){ rows.splice(idx-1,0,rows.splice(idx,1)[0]); render(); } };
     tr.querySelector("[data-dn]").onclick=function(){ if(idx<rows.length-1){ rows.splice(idx+1,0,rows.splice(idx,1)[0]); render(); } };
+    tr.querySelector("[data-insp]").onclick=function(){ rows.splice(idx+1,0,{id:uid(),kind:"spacer"}); render(); };
     tr.querySelector("[data-x]").onclick=function(){ rows.splice(idx,1); render(); };
     body.appendChild(tr);
   });
   document.getElementById("addRow").onclick=function(){ rows.push({id:uid(),kind:"line",caption:"New line",cur:0,pri:0,pole:1,indent:1}); render(); };
+  document.getElementById("addSpacer").onclick=function(){ rows.push({id:uid(),kind:"spacer"}); render(); };
 }
 
 /* ----- presentation reclassifications ----- */
