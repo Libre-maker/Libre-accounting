@@ -221,6 +221,8 @@ function groupsFor(accts,area){
 }
 function sumGroup(accts,area,group,field){ var t=0; accts.forEach(function(a){ if(a.area===area && (a.group||a.name||"(Ungrouped)")===group) t+=num(a[field]); }); return t; }
 function sumArea(accts,area,field){ var t=0; accts.forEach(function(a){ if(a.area===area) t+=num(a[field]); }); return t; }
+// Opening (beginning-of-year) balance from LibreWP. Falls back to ending for files exported before the beginning balance was carried, so older imports behave as before.
+function begFS(a){ var b=a.beginning; return (b===undefined||b===null||b==="")?num(a.ending):num(b); }
 function groupsForAreas(accts,areas){ var out=[],seen={}; accts.forEach(function(a){ if(areas.indexOf(a.area)>=0){ var g=a.group||a.name||"(Ungrouped)"; if(!seen[g]){seen[g]=1;out.push(g);} } }); return out; }
 function sumGroupAreas(accts,areas,group,field){ var t=0; accts.forEach(function(a){ if(areas.indexOf(a.area)>=0 && (a.group||a.name||"(Ungrouped)")===group) t+=num(a[field]); }); return t; }
 function sumAreas(accts,areas,field){ var t=0; accts.forEach(function(a){ if(areas.indexOf(a.area)>=0) t+=num(a[field]); }); return t; }
@@ -296,12 +298,15 @@ function buildFromLibreWP(data){
   inc.push(R({kind:"spacer"}));
   inc.push(R({kind:"run",caption:"NET INCOME (LOSS) FOR THE YEAR",bold:true,role:"netIncome"}));
   // retained earnings — beginning = equity retained-earnings accounts' ending (net income not yet closed)
-  var reBegCur=0,reBegPri=0;
-  accts.forEach(function(a){ if(eqKindFS(a)==="re"){ reBegCur+=-num(a.ending); reBegPri+=-num(a.prior); } });
+  // Beginning retained earnings = the OPENING balance (before this year's dividends), i.e. last year's ending carried forward.
+  // Anything charged directly to retained earnings during the year (e.g. a dividend booked to RE) is shown on its own line below.
+  var reBegCur=0,reBegPri=0,reDrawCur=0;
+  accts.forEach(function(a){ if(eqKindFS(a)==="re"){ reBegCur+=-begFS(a); reBegPri+=-num(a.prior); reDrawCur+=(-begFS(a))-(-num(a.ending)); } });
   inc.push(R({kind:"spacer"}));
   inc.push(R({kind:"line",caption:"RETAINED EARNINGS, beginning of year",cur:reBegCur,pri:reBegPri,pole:1,bold:true,bnum:false,rule:"single",role:"reBeg"}));
-  var divCur=sumAreas(accts,["Dividends"],"ending"), divPri=sumAreas(accts,["Dividends"],"prior");
-  if(round2(divCur)!==0||round2(divPri)!==0){ inc.push(R({kind:"line",caption:"Dividends",cur:-divCur,pri:-divPri,pole:1,bnum:false,role:"dividends"})); }
+  // Dividends = separate Dividends-area accounts PLUS any reduction charged directly to retained earnings this year.
+  var divCur=round2(sumAreas(accts,["Dividends"],"ending")+reDrawCur), divPri=round2(sumAreas(accts,["Dividends"],"prior"));
+  if(divCur!==0||divPri!==0){ inc.push(R({kind:"line",caption:"Dividends",cur:-divCur,pri:-divPri,pole:1,bnum:false,role:"dividends"})); }
   inc.push(R({kind:"spacer"}));
   inc.push(R({kind:"run",caption:"RETAINED EARNINGS, end of year",bold:true,dollar:true,rule:"double",under:"double",role:"reEnd"}));
 
