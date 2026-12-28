@@ -582,7 +582,7 @@ function renderEdit(kind){
       if(r.kind==="line") opt+='<label style="font-size:11px" title="pole"><select class="pole"><option value="1"'+((r.pole||1)>=0?" selected":"")+'>+</option><option value="-1"'+((r.pole||1)<0?" selected":"")+'>−</option></select></label> ';
       opt+='<label style="font-size:11px"><input type="checkbox" class="bold"'+(r.bold?" checked":"")+'> B</label> ';
       opt+='<label style="font-size:11px"><input type="checkbox" class="dollar"'+(r.dollar?" checked":"")+'> $</label> ';
-      if(r.kind==="line") opt+='<label style="font-size:11px"><input type="checkbox" class="ind"'+(r.indent?" checked":"")+'> indent</label> ';
+      if(r.kind==="line"||r.kind==="picktot") opt+='<label style="font-size:11px"><input type="checkbox" class="ind"'+(r.indent?" checked":"")+'> indent</label> ';
       opt+='<select class="rule" style="font-size:11px"><option value="none"'+(!r.rule||r.rule==="none"?" selected":"")+'>no rule</option><option value="single"'+(r.rule==="single"?" selected":"")+'>single</option><option value="double"'+(r.rule==="double"?" selected":"")+'>double</option><option value="under"'+(r.rule==="under"?" selected":"")+'>under</option></select>';
       var uvv=(r.under===true?"single":(r.under||"none")); opt+=' <select class="under" style="font-size:11px" title="underline below the number"><option value="none"'+(uvv==="none"?" selected":"")+'>no under</option><option value="single"'+(uvv==="single"?" selected":"")+'>under</option><option value="double"'+(uvv==="double"?" selected":"")+'>under ×2</option></select>';
     }
