@@ -271,79 +271,76 @@ function presentedAccounts(accts){
 function areaMajorFS(ar){ if(ar==="Current assets"||ar==="Property and equipment"||ar==="Long-term assets"||ar==="Assets") return "Assets"; if(ar==="Current liabilities"||ar==="Long-term liabilities"||ar==="Liabilities") return "Liabilities"; if(ar==="Capital Stock"||ar==="Retained earnings"||ar==="Dividends"||ar==="Equity") return "Equity"; return ar||""; }
 function eqKindFS(a){ if(a.area==="Retained earnings") return "re"; if(a.area==="Dividends") return "div"; if(a.area==="Capital Stock") return "cap"; if(a.area==="Equity") return (/retain|earn/i.test((a.name||"")+" "+(a.group||""))?"re":"cap"); return ""; }
 function computeAreaTotalsFS(accts,field){ var t={}; accts.forEach(function(a){ var ar=a.area||"", mj=areaMajorFS(ar), v=num(a[field]); t[ar]=(t[ar]||0)+v; if(mj!==ar) t[mj]=(t[mj]||0)+v; }); return t; }
+// Beginning retained earnings (opening, before this year's dividends) and the current-year draw charged directly to RE.
+function incomeReBeg(accts){ var begCur=0,begPri=0,drawCur=0; accts.forEach(function(a){ if(eqKindFS(a)==="re"){ begCur+=-begFS(a); begPri+=-num(a.prior); drawCur+=(-begFS(a))-(-num(a.ending)); } }); return {begCur:begCur,begPri:begPri,drawCur:drawCur}; }
+// Build the standard income statement rows from a trial balance. Each account-driven line carries a stable `src` tag.
+function buildIncomeRows(accts){
+  var inc=[]; function R(o){ o.id=uid(); return o; }
+  var revG=groupsFor(accts,"Revenue");
+  if(revG.length<=1){ inc.push(R({kind:"line",caption:(revG.length?String(revG[0]).toUpperCase():"REVENUE"),cur:-sumArea(accts,"Revenue","ending"),pri:-sumArea(accts,"Revenue","prior"),pole:1,bold:true,bnum:false,dollar:true,rule:"under",src:"rev1"})); }
+  else { inc.push(R({kind:"head",caption:"REVENUE"})); revG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:-sumGroup(accts,"Revenue",g,"ending"),pri:-sumGroup(accts,"Revenue",g,"prior"),pole:1,indent:1,src:"rev|"+g})); }); inc.push(R({kind:"sub",caption:"",rule:"single",dollar:true})); }
+  var cosG=groupsFor(accts,"Cost of sales");
+  if(cosG.length){ inc.push(R({kind:"spacer"})); inc.push(R({kind:"head",caption:"DIRECT COSTS"})); cosG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,"Cost of sales",g,"ending"),pri:sumGroup(accts,"Cost of sales",g,"prior"),pole:-1,indent:1,src:"cos|"+g})); }); inc.push(R({kind:"sub",caption:"",rule:"single"})); inc.push(R({kind:"spacer"})); inc.push(R({kind:"run",caption:"GROSS PROFIT",bold:true,bnum:false,rule:"single",under:true})); }
+  var expG=groupsFor(accts,"Expenses");
+  if(expG.length){ inc.push(R({kind:"spacer"})); inc.push(R({kind:"head",caption:"OPERATING AND ADMINISTRATIVE EXPENSES"})); expG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,"Expenses",g,"ending"),pri:sumGroup(accts,"Expenses",g,"prior"),pole:-1,indent:1,src:"exp|"+g})); }); inc.push(R({kind:"sub",caption:"",rule:"single"})); }
+  inc.push(R({kind:"spacer"})); inc.push(R({kind:"run",caption:"INCOME BEFORE OTHER INCOME / (EXPENSES)",bold:true,bnum:false,rule:"single"}));
+  var otherAreas=["Other items","Income tax"]; var hasOther=false; otherAreas.forEach(function(ar){ if(groupsFor(accts,ar).length) hasOther=true; });
+  if(hasOther){ inc.push(R({kind:"spacer"})); inc.push(R({kind:"head",caption:"OTHER (INCOME) / EXPENSES"})); otherAreas.forEach(function(ar){ groupsFor(accts,ar).forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,ar,g,"ending"),pri:sumGroup(accts,ar,g,"prior"),pole:-1,indent:1,src:"oth|"+ar+"|"+g})); }); }); inc.push(R({kind:"sub",caption:"",rule:"single"})); }
+  inc.push(R({kind:"spacer"})); inc.push(R({kind:"run",caption:"NET INCOME (LOSS) FOR THE YEAR",bold:true,role:"netIncome"}));
+  var rb=incomeReBeg(accts);
+  inc.push(R({kind:"spacer"})); inc.push(R({kind:"line",caption:"RETAINED EARNINGS, beginning of year",cur:rb.begCur,pri:rb.begPri,pole:1,bold:true,bnum:false,rule:"single",role:"reBeg"}));
+  var divCur=round2(sumAreas(accts,["Dividends"],"ending")+rb.drawCur), divPri=round2(sumAreas(accts,["Dividends"],"prior"));
+  if(divCur!==0||divPri!==0){ inc.push(R({kind:"line",caption:"Dividends",cur:-divCur,pri:-divPri,pole:1,bnum:false,role:"dividends"})); }
+  inc.push(R({kind:"spacer"})); inc.push(R({kind:"run",caption:"RETAINED EARNINGS, end of year",bold:true,dollar:true,rule:"double",under:"double",role:"reEnd"}));
+  return inc;
+}
+function near2(a,b){ return Math.abs(num(a)-num(b))<0.005; }
+// Refresh one statement in place: keep every existing row (order, captions, formatting, totals, spacers) and only update
+// the account-driven line amounts. Existing lines are matched to a fresh build of the OLD trial balance by their src (if
+// present) or by value, giving each its src; the amount is then taken from the fresh build of the NEW trial balance.
+function refreshStatement(existing, oldFresh, newFresh, added, label, insertRole){
+  var newBySrc={}; newFresh.forEach(function(r){ if(r.kind==="line"&&r.src!=null) newBySrc[r.src]=r; });
+  var oldLines=oldFresh.filter(function(r){return r.kind==="line"&&r.src!=null;}); var usedOld={};
+  existing.forEach(function(r){
+    if(r.manual||r.kind!=="line"||r.role) return;   // leave manual rows, totals, headings, and role lines (opening RE, dividends) untouched
+    var src=r.src;
+    if(src==null||!newBySrc[src]){ for(var i=0;i<oldLines.length;i++){ if(!usedOld[i]&&near2(oldLines[i].cur,r.cur)&&near2(oldLines[i].pri,r.pri)){ src=oldLines[i].src; usedOld[i]=1; break; } } }
+    if(src!=null&&newBySrc[src]){ r.src=src; r.cur=newBySrc[src].cur; r.pri=newBySrc[src].pri; }
+  });
+  // accounts present in the new trial balance but on no existing line → add them so nothing is missed
+  var have={}; existing.forEach(function(r){ if(r.src!=null) have[r.src]=1; });
+  var insIdx=existing.length; if(insertRole){ for(var k=0;k<existing.length;k++){ if(existing[k].role===insertRole){ insIdx=k; break; } } }
+  newFresh.forEach(function(r){ if(r.kind==="line"&&r.src!=null&&!have[r.src]){ var nr=JSON.parse(JSON.stringify(r)); nr.id=uid(); existing.splice(insIdx++,0,nr); added.push(label+': '+(r.caption||r.src)); } });
+}
+function refreshInPlace(oldAccts,newAccts){
+  var oldI=buildIncomeRows(oldAccts), newI=buildIncomeRows(newAccts);
+  var oldB=buildBalanceRows(oldAccts), newB=buildBalanceRows(newAccts); // newB sets state.src to the new figures (for the reconcile check)
+  var added=[];
+  refreshStatement(state.statements.income, oldI, newI, added, "Income statement", "reBeg");
+  refreshStatement(state.statements.balance, oldB, newB, added, "Balance sheet", "totalLE");
+  ensureRefs(state.statements.income); ensureRefs(state.statements.balance);
+  return added;
+}
 function buildFromLibreWP(data){
   var accts=data.accounts||[];
   state.entity=data.entity||state.entity||"";
   state.yearEnd=data.yearEnd||state.yearEnd||"";
   if(!state.reportText) state.reportText=defaultReport();
-  var inc=[], bal=[];
-  function R(o){ o.id=uid(); return o; }
-  /* ---- income statement ---- */
-  // revenue (shown positive; ending is credit = negative signed)
-  var revG=groupsFor(accts,"Revenue");
-  if(revG.length<=1){
-    inc.push(R({kind:"line",caption:(revG.length?String(revG[0]).toUpperCase():"REVENUE"),cur:-sumArea(accts,"Revenue","ending"),pri:-sumArea(accts,"Revenue","prior"),pole:1,bold:true,bnum:false,dollar:true,rule:"under"}));
-  } else {
-    inc.push(R({kind:"head",caption:"REVENUE"}));
-    revG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:-sumGroup(accts,"Revenue",g,"ending"),pri:-sumGroup(accts,"Revenue",g,"prior"),pole:1,indent:1})); });
-    inc.push(R({kind:"sub",caption:"",rule:"single",dollar:true}));
+  var had=state.statements&&((state.statements.income&&state.statements.income.length)||(state.statements.balance&&state.statements.balance.length));
+  var oldAccts=state.srcAccounts;
+  var keep=false;
+  if(had){ keep=confirm("Keep your current statement layout and only refresh the figures?\n\nOK — keep your layout (captions, order, totals, spacers, formatting) and update the numbers from this trial balance.\nCancel — rebuild standard statements from scratch."); }
+  if(keep && oldAccts && oldAccts.length){
+    var added=refreshInPlace(oldAccts,accts);
+    state.srcAccounts=accts;
+    if(added.length){ setTimeout(function(){ alert("Layout kept and figures refreshed.\n\nThese trial-balance accounts weren\u2019t on your statements, so they were added at the end of their section (move or rename as needed):\n\n\u2022 "+added.join("\n\u2022 ")); },60); }
+    return;
   }
-  // direct costs = Cost of sales
-  var cosG=groupsFor(accts,"Cost of sales");
-  if(cosG.length){
-    inc.push(R({kind:"spacer"}));
-    inc.push(R({kind:"head",caption:"DIRECT COSTS"}));
-    cosG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,"Cost of sales",g,"ending"),pri:sumGroup(accts,"Cost of sales",g,"prior"),pole:-1,indent:1})); });
-    inc.push(R({kind:"sub",caption:"",rule:"single"}));
-    inc.push(R({kind:"spacer"}));
-    inc.push(R({kind:"run",caption:"GROSS PROFIT",bold:true,bnum:false,rule:"single",under:true}));
-  }
-  // operating & admin expenses
-  var expG=groupsFor(accts,"Expenses");
-  if(expG.length){
-    inc.push(R({kind:"spacer"}));
-    inc.push(R({kind:"head",caption:"OPERATING AND ADMINISTRATIVE EXPENSES"}));
-    expG.forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,"Expenses",g,"ending"),pri:sumGroup(accts,"Expenses",g,"prior"),pole:-1,indent:1})); });
-    inc.push(R({kind:"sub",caption:"",rule:"single"}));
-  }
-  inc.push(R({kind:"spacer"}));
-  inc.push(R({kind:"run",caption:"INCOME BEFORE OTHER INCOME / (EXPENSES)",bold:true,bnum:false,rule:"single"}));
-  // other items + income tax
-  var otherAreas=["Other items","Income tax"];
-  var hasOther=false; otherAreas.forEach(function(ar){ if(groupsFor(accts,ar).length) hasOther=true; });
-  if(hasOther){
-    inc.push(R({kind:"spacer"}));
-    inc.push(R({kind:"head",caption:"OTHER (INCOME) / EXPENSES"}));
-    otherAreas.forEach(function(ar){ groupsFor(accts,ar).forEach(function(g){ inc.push(R({kind:"line",caption:g,cur:sumGroup(accts,ar,g,"ending"),pri:sumGroup(accts,ar,g,"prior"),pole:-1,indent:1})); }); });
-    inc.push(R({kind:"sub",caption:"",rule:"single"}));
-  }
-  inc.push(R({kind:"spacer"}));
-  inc.push(R({kind:"run",caption:"NET INCOME (LOSS) FOR THE YEAR",bold:true,role:"netIncome"}));
-  // retained earnings — beginning = equity retained-earnings accounts' ending (net income not yet closed)
-  // Beginning retained earnings = the OPENING balance (before this year's dividends), i.e. last year's ending carried forward.
-  // Anything charged directly to retained earnings during the year (e.g. a dividend booked to RE) is shown on its own line below.
-  var reBegCur=0,reBegPri=0,reDrawCur=0;
-  accts.forEach(function(a){ if(eqKindFS(a)==="re"){ reBegCur+=-begFS(a); reBegPri+=-num(a.prior); reDrawCur+=(-begFS(a))-(-num(a.ending)); } });
-  inc.push(R({kind:"spacer"}));
-  inc.push(R({kind:"line",caption:"RETAINED EARNINGS, beginning of year",cur:reBegCur,pri:reBegPri,pole:1,bold:true,bnum:false,rule:"single",role:"reBeg"}));
-  // Dividends = separate Dividends-area accounts PLUS any reduction charged directly to retained earnings this year.
-  var divCur=round2(sumAreas(accts,["Dividends"],"ending")+reDrawCur), divPri=round2(sumAreas(accts,["Dividends"],"prior"));
-  if(divCur!==0||divPri!==0){ inc.push(R({kind:"line",caption:"Dividends",cur:-divCur,pri:-divPri,pole:1,bnum:false,role:"dividends"})); }
-  inc.push(R({kind:"spacer"}));
-  inc.push(R({kind:"run",caption:"RETAINED EARNINGS, end of year",bold:true,dollar:true,rule:"double",under:"double",role:"reEnd"}));
-
-  /* ---- balance sheet (classified by area, with presentation reclassifications) ---- */
+  var inc=buildIncomeRows(accts);
   state.srcAccounts=accts;
-  bal=buildBalanceRows(accts);
-
-  // Keep the user's manual layout rows (custom totals, spacers) across a re-import so a design built for one year carries to the next.
-  var _old=state.statements||{};
-  var _keep=hasManual(_old.income)||hasManual(_old.balance);
-  if(_keep) _keep=confirm("Keep your layout customizations (custom totals and spacer lines) from the current statements? Click OK to carry your design forward with the new figures, or Cancel to rebuild the standard layout.");
-  state.statements={income:_keep?mergeManual(_old.income,inc):inc, balance:_keep?mergeManual(_old.balance,bal):bal};
-  carryRefs(state.statements.income,_old.income); ensureRefs(state.statements.income);
-  carryRefs(state.statements.balance,_old.balance); ensureRefs(state.statements.balance);
-  if(!state.reportText) state.reportText=defaultReport();
+  var bal=buildBalanceRows(accts);
+  state.statements={income:inc,balance:bal};
+  ensureRefs(state.statements.income); ensureRefs(state.statements.balance);
 }
 function buildBalanceRows(accts){
   var baccts=presentedAccounts(accts);
